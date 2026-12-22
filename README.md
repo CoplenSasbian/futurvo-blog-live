@@ -166,6 +166,18 @@ curl -I https://blog.example.com/
 
 浏览器打开首页，热点排行和阅读量能显示即说明前端同源请求正常；点一次站外链接并确认，`GET /api/v1/link-clicks` 的 `external` 计数应增加。
 
+## Fork 与同步上游更新
+
+- 本模板仓库的 Actions 默认关闭。Fork 后 GitHub 默认也不会在 fork 中运行 workflow：进入 fork 仓库的 **Actions** 页面启用工作流，之后 push 文章或代码会自动触发 CI 与 Deploy Pages。
+- fork 是独立副本，模板仓库之后的更新**不会自动同步**到 fork。需要在 fork 的仓库主页点击 **Sync fork → Update branch**，或执行：
+
+```bash
+gh repo sync <your-github-username>/futurvo-blog --source <template-owner>/futurvo-blog
+```
+
+- 如果 fork 里已经写了自己的文章，或改过站点配置（`site/public/CNAME`、`site/src/config.ts`、`site/astro.config.mjs`、`site/public/robots.txt`），同步时这些文件可能冲突：保留自己的域名配置，合并模板的其他改动即可。
+- 本地同步：`git remote add upstream <模板仓库地址>` 后执行 `git fetch upstream && git merge upstream/main`。
+
 ## 配置项一览
 
 ### Worker 绑定与变量（`worker/wrangler.jsonc`）
@@ -349,23 +361,6 @@ npm test
 - 站点测试：`site/test/core.test.ts` 校验 frontmatter schema、日期与排序、manifest、图片引用解析；`site/test/build.test.ts` 用临时 fixture 执行完整 `astro build`，验证输出文件、草稿排除、manifest、链接标记、外链提示占位、原始 HTML 处理、代码高亮、非法 slug 与缺失图片构建失败等。
 - Worker 测试：`worker/test/worker.test.ts` 使用 Miniflare + 本地 D1 应用 `worker/migrations/` 两个迁移，覆盖健康检查、overview/views、link-clicks、`/go` 提示页与 confirm 计数、并发自增、CORS、参数/请求体校验等。
 - 测试不依赖真实网络、真实 D1 或生产 Worker。
-
-## 公开仓库安全约定
-
-本仓库是公开模板，**任何提交都不得包含私有信息**：
-
-- 不要提交真实的 D1 `database_id`、Cloudflare Account ID / Zone ID、API Token、密码、`.env`、`.dev.vars` 或任何凭据。
-- `worker/wrangler.jsonc` 必须保持占位符：`YOUR_D1_DATABASE_ID`、`example.com` 域名、`blog.example.com/api/*` 与 `blog.example.com/go/*`；真实部署配置放在仓库外，或本机被 `.gitignore` 忽略的 `worker/wrangler.prod.jsonc`。
-- README、Worker 模板等文档和配置中不要写入真实站点域名，统一使用 `example.com` 占位符。
-- 不要提交本机绝对路径、真实邮箱或账号信息。
-
-`content/` 下的文章和图片是作者自己的内容，由作者自行负责，安全检查会跳过 `content/`，不限制文章里的链接、邮箱、作者信息等。
-
-`npm run check:public` 会扫描工作区并拦截上述内容；CI 会在每次 push / pull request 时运行它，失败直接阻断检查。提交前请先在本地执行：
-
-```bash
-npm run check:public
-```
 
 ## 故障排查
 
