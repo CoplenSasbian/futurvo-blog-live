@@ -8,7 +8,7 @@ draft: false
 pinned: false
 ---
 
-先把名字纠正一下：你记得的那个“tala”，大概率是 **Tela**，命令和 GitHub 仓库都写作 `tela`。它是 [sfumato-ai/tela](https://github.com/sfumato-ai/tela) 用 C++20 和 CUDA 写的本地推理引擎，并不是模型本身；真正要下载的权重，是 MiniMax H3 及其社区量化版本。
+想在本地跑 MiniMax H3，又不想先从一整张 Python 节点图搭起，**Tela** 是近期值得关注的一条路线。引擎的名字常被误记成“Tala”，正确拼写是 **Tela**，命令和 GitHub 仓库都写作 `tela`。它是 [sfumato-ai/tela](https://github.com/sfumato-ai/tela) 用 C++20 和 CUDA 写的本地推理引擎，并不是模型本身；真正要下载的权重，是 MiniMax H3 及其社区量化版本。
 
 它讨喜的地方在于：引擎本体是一个原生二进制，不需要先搭一套 Python 节点图，就能跑 MiniMax H3 的视频、同步音频和 16.82MP 静帧，也提供命令行和 OpenAI 兼容服务端。代价是项目仍在高频更新的 beta 期，而且 H3 权重动辄几十 GB，绝不是“下载完双击就能玩”的体量。
 
