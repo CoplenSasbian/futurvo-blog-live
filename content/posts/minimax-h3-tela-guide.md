@@ -1,147 +1,150 @@
 ---
-title: "本地跑 MiniMax H3：Tela 下载、量化选型、WebUI 与 Demo"
+title: "本地跑 MiniMax H3：用 Tela 绕开节点图，量化选型与 WebUI 全指南"
 date: 2026-12-23T23:50:00+08:00
-summary: "想在本地跑 MiniMax H3？本文以 C++/CUDA 推理引擎 Tela 为例，整理下载安装、最小可用命令，以及 INT8、INT4 W4A8、NVFP4 三档量化所需的硬盘、内存与显存，并附 WebUI 和官方 Demo。"
+summary: "不想折腾 Python 环境与满屏连线？用 C++/CUDA 原生推理引擎 Tela 在本地跑通 MiniMax H3：涵盖环境体检、权重拉取、INT8 / W4A8 / NVFP4 硬件账本与三款热门 WebUI 对比。"
 tags: ["AI", "MiniMax H3", "Tela", "本地部署", "量化"]
 cover: "/images/minimax-h3-tela-guide/cover.jpg"
 draft: false
 pinned: false
 ---
 
-想在本地跑 MiniMax H3，又不想先从一整张 Python 节点图搭起，**Tela** 是近期值得关注的一条路线。引擎的名字常被误记成“Tala”，正确拼写是 **Tela**，命令和 GitHub 仓库都写作 `tela`。它是 [sfumato-ai/tela](https://github.com/sfumato-ai/tela) 用 C++20 和 CUDA 写的本地推理引擎，并不是模型本身；真正要下载的权重，是 MiniMax H3 及其社区量化版本。
+想在自家显卡上跑 MiniMax H3，又一看到满屏交错的 Python 节点图和依赖报错就头疼？最近冒出来的 **Tela** 算是一条相当清爽的捷径。先纠个常犯的口误：好多人顺嘴把它念成「Tala」，人家正经名字叫 **Tela**（命令行和仓库名都是小写的 `tela`）。
 
-它讨喜的地方在于：引擎本体是一个原生二进制，不需要先搭一套 Python 节点图，就能跑 MiniMax H3 的视频、同步音频和 16.82MP 静帧，也提供命令行和 OpenAI 兼容服务端。代价是项目仍在高频更新的 beta 期，而且 H3 权重动辄几十 GB，绝不是“下载完双击就能玩”的体量。
+说白了，Tela 是 [sfumato-ai/tela](https://github.com/sfumato-ai/tela) 用纯 C++20 和 CUDA 搓出来的本地推理引擎，它自己是「发动机」，不带「油」——真正干活的模型权重，还得去拉 MiniMax H3 官方或社区做好的量化包。
 
-> 本文资料核对时间为 **2026 年 12 月 23 日**。截至当时，Tela 最新版本是 `v0.5.26`，社区常用的 Tela Studio 是 `v0.5.8`。这类项目迭代很快，实际文件名、界面和参数请以 Releases 为准。
+它最招人喜欢的一点就是**纯粹**：单文件原生二进制，完全不用预装那套娇气的 Python 深度学习全家桶，就能直接出 H3 的音画同步视频和 16.82MP 超清大图；既能敲命令行单跑，也能起一个兼容 OpenAI 协议的常驻服务。当然丑话也得说在前头：整个项目还在一天三更的 beta 狂飙期，再加上 H3 全套权重动辄几十个 GB，指望「几分钟下完双击开玩」还是不太现实。
 
-## 先说结论：引擎选 Tela，量化怎么选？
+> **时效说明**：文中数据与版本号核对截至 **2026 年 12 月 23 日**（Tela 引擎为 `v0.5.26`，主流前端 Tela Studio 为 `v0.5.8`）。开源社区迭代极快，具体文件名与参数变动请以各自仓库的 Releases 为准。
 
-- **RTX 30 / 40 系、16～24GB 显存**：优先 **INT4 · W4A8**，包括 4-bit 的 Qwen3-VL 32B 文本编码器。它是兼容面和体积之间最均衡的选择。
-- **RTX 50 系 Blackwell**：可以试 **NVFP4**，但仅限 Blackwell；W4A8 同样能跑。显存只有 16GB 时，长视频记得配合显存预算。
-- **显存 24GB 级、内存 64GB、追求省心**：直接用默认 **INT8**，或者只把文本编码器换成 INT4 来给内存减负。
-- **8GB 及以下显存**：官方确实演示了低至 3GB 显存的流式方案，但更吃系统内存、页面文件和 NVMe，适合尝鲜，不是舒适区。
+## 懒人先看牌桌：你的显卡该拉哪一档？
 
-下面把安装、下载、运行和选型拆开讲。
+- **RTX 30 / 40 系主力卡（16～24GB 显存）**：闭眼选 **INT4 · W4A8**（连带那颗 32B 的 Qwen3-VL 文本编码器一块儿用 4-bit）。体积砍掉近一半，画质和兼容性最甜点。
+- **RTX 50 系（Blackwell 架构）**：可以尝鲜独占的原生 **NVFP4**，当然跑 W4A8 也毫无压力；要是手头是 16GB 显存的型号，渲染长视频时记得手动加上显存预算参数兜底。
+- **24GB 大显存 + 64GB 内存富余党**：懒得琢磨量化损耗的话，直接留用默认的 **INT8**；或者只把最吃内存的文本编码器换成 INT4 给系统松松绑。
+- **8GB 及以下小显存**：官方确实秀过压到 3GB 显存硬跑的极限流式方案，但那得拿海量系统内存、巨型虚拟内存页面文件和高速 NVMe 固态的疯狂读写去换时间——能跑通图个乐，真谈不上日常生产力。
 
-## 下载与安装 Tela
+## 第一关：装引擎与硬件体检
 
-### 先确认显卡与系统
+### 先摸清自家机器底细
 
-- 仅支持 **NVIDIA CUDA GPU**。官方预编译包覆盖 RTX 30 系（`sm_86`）、RTX 40 系（`sm_89`）、RTX 50 系 Blackwell（`sm_120`），发布页提供 `cu134`（CUDA 13）与 `cu128`（CUDA 12.8）两个构建。
-- **RTX 20 系 Turing（`sm_75`）** 需要从源码构建，官方说明编译时加 `-DCMAKE_CUDA_ARCHITECTURES=75`；预编译通用 fatbin 不含这一档。**A100（`sm_80`）明确不支持**，AMD 显卡和 macOS 也不在范围内。
-- 还需要可用的 NVIDIA 驱动，以及位于 `PATH` 中的 **FFmpeg / ffprobe**。模型推理本身不依赖 Python，但下载权重用的 `huggingface-cli` 需要 Python 环境；图省事可以直接用 `tela pull`。
+- **只认 N 卡（NVIDIA CUDA）**：官方打好的预编译包直接覆盖了 RTX 30 系（`sm_86`）、40 系（`sm_89`）以及 50 系 Blackwell（`sm_120`），提供 `cu134`（CUDA 13）和 `cu128`（CUDA 12.8）两套构建。
+- **老卡与异构避坑**：**RTX 20 系（Turing `sm_75`）** 没塞进通用预编译 fatbin 里，得自己拉源码加 `-DCMAKE_CUDA_ARCHITECTURES=75` 现编；计算卡里的 **A100（`sm_80`）明确不支持**；A 卡和 Mac 用户就不用折腾了。
+- **外围依赖极简**：显卡驱动更到能跑对应 CUDA 的版本，再把 **FFmpeg / ffprobe** 塞进系统环境变量 `PATH` 里就齐活了。推理全程不沾 Python；只有你习惯用 `huggingface-cli` 拉模型时才用得上 Python——嫌麻烦的话，直接用 Tela 自带的 `tela pull` 连这一步都能省掉。
 
-### 重要链接
+### 必备书签
 
-- 项目与完整 README：[https://github.com/sfumato-ai/tela](https://github.com/sfumato-ai/tela)
-- 全部版本与手动下载包：[https://github.com/sfumato-ai/tela/releases](https://github.com/sfumato-ai/tela/releases)
-- CLI、服务端与提示词文档：[https://github.com/sfumato-ai/tela/blob/main/docs/cli.md](https://github.com/sfumato-ai/tela/blob/main/docs/cli.md)
-- INT4 权重仓库：[https://huggingface.co/sfumato-ai/MiniMax-H3-INT4](https://huggingface.co/sfumato-ai/MiniMax-H3-INT4)
-- Blackwell NVFP4 权重仓库：[https://huggingface.co/sfumato-ai/MiniMax-H3-NVFP4](https://huggingface.co/sfumato-ai/MiniMax-H3-NVFP4)
+- 引擎主仓库与文档：[https://github.com/sfumato-ai/tela](https://github.com/sfumato-ai/tela)
+- 预编译包下载（Releases）：[https://github.com/sfumato-ai/tela/releases](https://github.com/sfumato-ai/tela/releases)
+- CLI 参数、服务端与提示词手册：[https://github.com/sfumato-ai/tela/blob/main/docs/cli.md](https://github.com/sfumato-ai/tela/blob/main/docs/cli.md)
+- INT4 量化权重仓：[https://huggingface.co/sfumato-ai/MiniMax-H3-INT4](https://huggingface.co/sfumato-ai/MiniMax-H3-INT4)
+- Blackwell 专属 NVFP4 权重仓：[https://huggingface.co/sfumato-ai/MiniMax-H3-NVFP4](https://huggingface.co/sfumato-ai/MiniMax-H3-NVFP4)
 
-### 一行安装，再体检
+### 一行命令装好并跑体检
 
-Windows 打开 PowerShell：
+Windows 下开 PowerShell 贴这一句：
 
 ```powershell
 irm https://raw.githubusercontent.com/sfumato-ai/tela/main/install.ps1 | iex
 ```
 
-Linux x86_64：
+Linux x86_64 终端贴这一句：
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/sfumato-ai/tela/main/install.sh | sh
 ```
 
-安装器会下载对应 CUDA 版本的预编译包，然后自动跑一次 `tela doctor`。想手动装，就去 Releases 下载 `tela-windows-x86_64-cu134.zip`（或 `cu128`）/ `tela-linux-x86_64-cu134.tar.gz`，解压后把可执行文件加入 `PATH`。装完随时可以复查：
+脚本会自动挑对口的 CUDA 预编译包拉下来，落地后顺手替你跑一遍 `tela doctor`。要是你不放心在线脚本、偏爱手装，直接去 Releases 拖 `tela-windows-x86_64-cu134.zip`（或 `cu128`）/ `tela-linux-x86_64-cu134.tar.gz`，解压后把目录添进 `PATH` 效果完全一样。平时换了驱动或搬了目录，随时敲两句复查：
 
 ```bash
 tela doctor
 tela --version
 ```
 
-`doctor` 会检查显卡与计算能力、模型目录、内存驻留方案，以及 FFmpeg/ffprobe 是否可用。先过这一关，再花时间下几十 GB 权重。
+`doctor` 这步千万别省——它会把显卡架构代号、模型存放路径、内存驻留策略以及 FFmpeg 能不能调通挨个验一遍。先把绿灯看齐了再去拖那几十 GB 的大权重，能少走太多冤枉路。
 
-## 下载 MiniMax H3 权重
+## 第二关：把几十 GB 的 H3 权重搬回家
 
-默认模型根目录是 `~/.tela/models`，里面按类型分目录：
+Tela 默认认 `~/.tela/models` 当模型大本营，里头按职责分了五个抽屉：
 
 ```text
 ~/.tela/models/
-├── diffusion_models/   DiT 主模型
+├── diffusion_models/   DiT 生成主模型
 ├── text_encoders/      Qwen3-VL 32B 文本编码器
-├── vae/                视频 / 音频 / 2D 图像 VAE
-├── loras/              加速与风格 LoRA
-└── refmods/            可复用参考模块（按需）
+├── vae/                视频 / 音频 / 2D 静帧各自的 VAE
+├── loras/              提速与画风 LoRA
+└── refmods/            可复用的参考特征模块（按需）
 ```
 
-> 下方多行 CLI 示例采用 Bash 续行写法；Windows PowerShell 用户可以合并成单行执行，或者使用 Git Bash / WSL。两条 `tela pull` 命令本身不需要续行，可直接运行。
+> 小提示：后头贴的多行长命令用了 Bash 的反斜杠 `\` 折行；如果你在 Windows 原生 PowerShell 里跑，要么把反斜杠删掉拼成一行，要么切到 Git Bash / WSL 里粘贴。下面紧接着的两句 `tela pull` 本身就是单行，哪儿都能直接敲。
 
-### 最省事：用内置 pull 下载 Ref2VA 核心栈
+### 最省心的拉法：直接 `tela pull`
 
 ```bash
 tela pull --list
 tela pull ref2va --quant dit=w4a8 --quant text=w4a8 --yes
 ```
 
-第一条命令列出配方、来源仓库、目标文件、SHA-256 和字节数；第二条把 **W4A8 版 Ref2VA DiT、INT4 版 Qwen3-VL 32B 编码器、视频 VAE、音频 VAE** 下到模型目录，并逐文件校验 LFS 哈希。下载走 `.part` 临时文件，校验通过后再原子改名，中断了可以重试。
+第一句会给你列张清单，把内置配方从哪个仓库拉、存到哪、SHA-256 是多少、占多少字节写得明明白白；第二句则会一口气把 **W4A8 版 Ref2VA 主模型、INT4 版 Qwen3-VL 32B 编码器，外加视频与音频双 VAE** 全套拉回对应抽屉，边下边核对 LFS 哈希。未下完的文件会挂着 `.part` 后缀，校验过了才原子改名转正——半路断网了直接重敲同一句就能续上。
 
-目前配方主要覆盖 **Ref2VA 视频核心栈**。想跑纯文生视频 / 首尾帧的 FL2VA、16.82MP 的 H3-Image，或者加加速 LoRA，还要另下对应文件：把 INT4 的 DiT（文件名形如 `minimax-h3-fl2va-int4.safetensors`、`minimax-h3-image-int4.safetensors`）放进 `diffusion_models/`，把 `qwen3vl_32b_minimax_h3_int4.safetensors` 放进 `text_encoders/`；H3-Image 另需 Ostris 的 2D Image VAE。手动从 Hugging Face 下的文件通常带 `dit/` 前缀，需要你挪到 Tela 认识的位置，别直接原样丢进去。
+不过要注意两点现阶段的细节：
 
-另外，当前 `pull` 配方的 `--gpu auto` 只会把 Ampere/Ada（RTX 30/40）映射到 W4A8；未映射的 Blackwell 会回退到默认 INT8。想确保拿到小体积版本，直接像上面这样显式写 `--quant`，别只靠自动档。
+1. **内置配方只管 Ref2VA 核心栈**：如果你想玩纯文生视频 / 首尾帧控制的 **FL2VA**、直出 16.82MP 大图的 **H3-Image**，或者挂载加速 LoRA，还得自己动手补几块拼图——比如把 `minimax-h3-fl2va-int4.safetensors`、`minimax-h3-image-int4.safetensors` 丢进 `diffusion_models/`，把 `qwen3vl_32b_minimax_h3_int4.safetensors` 放进 `text_encoders/`，玩静帧再给 `vae/` 添一颗 Ostris 的 2D Image VAE。**特别留神**：直接去 Hugging Face 网页或 CLI 拖下来的文件，外头常常套着一层 `dit/` 文件夹前缀，落盘后一定要手动挪进 Tela 认准的那几个子目录，原封不动扔进去是扫不到的。
+2. **别盲信自动档 `--gpu auto`**：目前 `pull` 里的自动匹配只给 RTX 30/40 系（Ampere / Ada）做好了向 W4A8 的映射，遇到 RTX 50 系 Blackwell 反而因为没配映射表而傻傻退回 50 多 GB 的默认 INT8。想省硬盘，老老实实像上面那样手写 `--quant` 最稳妥。
 
-### 其余权重去哪里下
+### 各路权重仓库指路
 
-- Comfy-Org 官方整理版（INT8 / BF16、文本编码器、VAE、加速 LoRA）：[https://huggingface.co/Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3)
-- INT4 仓库（Ref2VA / FL2VA / H3-Image 的 DiT + 14.73GB 编码器）：[https://huggingface.co/sfumato-ai/MiniMax-H3-INT4](https://huggingface.co/sfumato-ai/MiniMax-H3-INT4)
-- NVFP4 仓库（Blackwell 专用三个 DiT）：[https://huggingface.co/sfumato-ai/MiniMax-H3-NVFP4](https://huggingface.co/sfumato-ai/MiniMax-H3-NVFP4)
-- H3-Image 官方权重：[https://huggingface.co/Comfy-Org/MiniMax-H3-Image](https://huggingface.co/Comfy-Org/MiniMax-H3-Image)
-- Ostris 2D Image VAE（静帧推荐，约 1.11GB）：[https://huggingface.co/ostris/ostris_h3_image_vae](https://huggingface.co/ostris/ostris_h3_image_vae)
-- MiniMax H3 原模型与提示词指南：[https://huggingface.co/MiniMaxAI/MiniMax-H3](https://huggingface.co/MiniMaxAI/MiniMax-H3)
+- Comfy-Org 官方汇总仓（含 INT8 / BF16、编码器、双 VAE 与加速 LoRA）：[https://huggingface.co/Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3)
+- INT4 量化仓（Ref2VA / FL2VA / H3-Image 三颗 DiT + 14.73GB 编码器）：[https://huggingface.co/sfumato-ai/MiniMax-H3-INT4](https://huggingface.co/sfumato-ai/MiniMax-H3-INT4)
+- NVFP4 量化仓（Blackwell 专用三颗 DiT）：[https://huggingface.co/sfumato-ai/MiniMax-H3-NVFP4](https://huggingface.co/sfumato-ai/MiniMax-H3-NVFP4)
+- H3-Image 官方权重仓：[https://huggingface.co/Comfy-Org/MiniMax-H3-Image](https://huggingface.co/Comfy-Org/MiniMax-H3-Image)
+- Ostris 2D 静帧专用 VAE（强烈推荐，约 1.11GB）：[https://huggingface.co/ostris/ostris_h3_image_vae](https://huggingface.co/ostris/ostris_h3_image_vae)
+- MiniMax H3 原始母仓与提示词写法指南：[https://huggingface.co/MiniMaxAI/MiniMax-H3](https://huggingface.co/MiniMaxAI/MiniMax-H3)
 
-用 `huggingface-cli download ... --local-dir` 手动下载时，注意留足额外空间：临时目录、`.part` 文件和 Hugging Face 缓存可能让占用翻倍。用 `tela pull` 或后文 WebUI 的模型管家直接下到目标目录更省心。
+要是你习惯敲 `huggingface-cli download ... --local-dir` 自己拖，**千万给硬盘留出双倍以上的缓冲空间**：HF CLI 默认的缓存机制加上临时 `.part` 文件，下载高峰期吃掉的容量常常直接翻番。没特殊癖好的话，用 `tela pull` 或者后面几款 WebUI 内置的模型管家直落目标目录要清爽得多。
 
-## 量化怎么选：硬盘、内存、显存一张表
+## 算笔硬件账：INT8、W4A8 与 NVFP4 到底吃多少资源？
 
 ![MiniMax H3 三档量化选择：INT8、INT4 W4A8、NVFP4 的磁盘、显存和内存建议](/images/minimax-h3-tela-guide/tela-h3-quantization.png)
 
-先约定口径：**磁盘按官方十进制 GB，显存峰值用 GiB**；磁盘只算一套 **Ref2VA 视频核心栈**，即一个 DiT、一个 Qwen3-VL 32B 编码器、Video VAE 和 Audio VAE，不含 FL2VA、H3-Image、LoRA、输出文件及临时缓存。显存数字来自官方在 RTX 4090 或 RTX PRO 6000 上的公开实测，不是每张卡、每个分辨率的保证值。系统内存的“建议”则是按编码器体积和是否需要卸载留出的实用余量。
+看表之前先对齐单位口径：**硬盘体积按十进制 GB 算，显存水位按二进制 GiB 算**。底下列的硬盘占用只算**单套 Ref2VA 视频最小闭环**（一颗 DiT + 一颗 32B 编码器 + 视音频双 VAE），没把 FL2VA、静帧模型、LoRA 和你跑出来的成片算进去。显存峰值引自官方在 RTX 4090 / RTX PRO 6000 上公开的基准测试，换了分辨率和帧数肯定会浮动；系统内存建议则是把编码器驻留和显存溢出卸载都算进去后的「舒心线」。
 
-| 方案 | 单套 Ref2VA 核心磁盘 | 官方实测峰值与推荐显存 | 系统内存建议 | 适合谁 |
+| 量化档位 | 单套 Ref2VA 占盘 | 官方实测显存水位与推荐显卡 | 系统内存建议 | 一句话定位 |
 |---|---:|---|---|---|
-| **INT8 默认** | **约 51.5GB** | RTX PRO 6000 上 3 秒 Ref2VA 约 23.84GiB；24GB 级显卡可全驻留，更低需流式预算 | **建议 64GB**；32GB 需卸载或大页面文件 | 画质基线，兼容性优先，不想碰量化 |
-| **INT4 · W4A8** | **约 29.9GB** | H3-Image 16.82MP 静帧约 13.0GiB（4090）；3 秒视频约 17.17GiB（PRO 6000）。**16GB 可配合预算运行，24GB 更从容** | **建议 32GB**；16GB 可跑但需预算或页面文件 | RTX 30/40 主力，Blackwell 也兼容，体积几乎砍半 |
-| **NVFP4** | **约 31.9GB** | 16.82MP 静帧约 14GiB；3 秒视频约 18GiB（PRO 6000）。**16GB 需预算，24GB+ 更从容** | **建议 32GB**；16GB 需显存预算 | 仅 RTX 50 / Blackwell，追求原生 FP4 与更低延迟 |
+| **INT8（默认）** | **约 51.5GB** | PRO 6000 跑 3 秒视频约 23.84GiB；24GB 卡刚好全塞下，再小就得开流式预算 | **建议 64GB**（32GB 得靠卸载或大虚拟内存顶着） | 画质参考系，不折腾量化的省心之选 |
+| **INT4 · W4A8** | **约 29.9GB** | 4090 出 16.82MP 大图约 13.0GiB；PRO 6000 跑 3 秒视频约 17.17GiB。**16GB 加预算能跑，24GB 游刃有余** | **建议 32GB**（16GB 也能苟，得配预算和页面文件） | **30 / 40 系绝对主力**，50 系亦通吃，体积近乎腰斩 |
+| **NVFP4** | **约 31.9GB** | 16.82MP 大图约 14GiB；3 秒视频约 18GiB。**16GB 需挂预算，24GB+ 最舒坦** | **建议 32GB**（16GB 需配合显存预算） | **RTX 50 / Blackwell 专属玩具**，吃满原生 FP4 低延迟红利 |
 
-这些数字是怎么来的？拆开看更清楚：
+把这几个总数的账单拆开看就更直观了：
 
-- **INT8**：Ref2VA DiT 20.97GB + INT8 Qwen3-VL 32B 27.14GB + 视频 VAE 2.81GB + 音频 VAE 0.605GB ≈ **51.53GB**。再装一个 FL2VA 或 H3-Image 的 INT8 DiT，磁盘大约还要各加 21GB。
-- **INT4 W4A8**：DiT 11.77GB + INT4 编码器 14.73GB + 同上的两个 VAE ≈ **29.91GB**。LoRA 在预量化 4-bit 权重上要用 `:branch`，而不是 INT8 常用的 `:fold`。
-- **NVFP4**：DiT 12.83GB + 官方 NVFP4-AWQ 编码器 15.69GB + 同上的两个 VAE ≈ **31.93GB**。它比 W4A8 略大，但换来 Blackwell 的原生 FP4 路径；`--quant dit=nvfp4a8` 可提高保真度，`--quant attn=fp4` 可进一步加速注意力。
-- **别只看下载体积**：官方 30/40 系上的 W4A8 静态显存已经比 INT8 明显下降，但它仍是一套几十 GB 的模型栈。想同时保留 INT8 和 INT4 做画质对比，磁盘自然也要双份。
+- **INT8 账单**：Ref2VA 主模型 20.97GB + INT8 编码器 27.14GB + 视频 VAE 2.81GB + 音频 VAE 0.605GB ≈ **51.53GB**。往后你每多装一颗同精度的 FL2VA 或 H3-Image 主模型，硬盘就得多划出去 21GB 左右。
+- **INT4 W4A8 账单**：主模型瘦身到 11.77GB + INT4 编码器 14.73GB + 同款双 VAE ≈ **29.91GB**。**划个极易报错的重点**：在预量化的 4-bit 权重上挂 LoRA，后缀必须写成 `:branch`（而 INT8 上大伙习惯写 `:fold`），写错了直接罢工。
+- **NVFP4 账单**：主模型 12.83GB + 官方 NVFP4-AWQ 编码器 15.69GB + 同款双 VAE ≈ **31.93GB**。个头比 W4A8 稍微胖一圈，换来的是 Blackwell 硬件级 FP4 加速通道；追求画质细节可以切 `--quant dit=nvfp4a8`，想再榨一点速度还能把注意力层也压下去（`--quant attn=fp4`）。
+- **双修党的硬盘警告**：虽说 W4A8 把显存门槛打下来了一大截，落到盘上照样是三十来个 GB 的大家伙。要是你想留一套 INT8 一套 INT4 对比画质，先低头看看固态硬盘还剩没有百来个 GB 的富裕。
 
-### 低显存能跑到什么程度？
+### 小显存硬跑到底是什么体验？
 
-官方确实用 **INT8 栈**在 `--vram-budget 3gb --ram-budget 8gb` 下生成了 8 秒片段，手段是 DiT、文本编码器和 VAE 分块流式，以及极紧时把部分数据经 NVMe 的 `O_DIRECT` 溢出，并配合快速 SSD。它不是魔法：读盘、搬运和切分都会换时间，低显存设置也不代表和 24GB 全驻留同样快。日常建议仍然是把显卡和系统内存留出上表对应余量；遇到 OOM 先降分辨率、帧数或加 `--vram-budget`，别只怪量化。
+官方仓库里确实晒过拿全套 **INT8** 挂上 `--vram-budget 3gb --ram-budget 8gb` 憋出 8 秒视频的战绩。背后的路数也不神秘：把庞大的 DiT、文本编码器和 VAE 切成碎块轮流往显存里倒腾，内存也装不下时干脆走 NVMe 的 `O_DIRECT` 直通通道拿高速固态当临时显存使。
 
-## 最小可用流程：从第一条命令到第一条视频
+但物理定律不会骗人——每一次跨总线搬运和落盘吞吐都是在拿时间换空间，出片速度跟 24GB 全驻留根本不在一个次元。所以平时正经玩还是尽量照着上表留足余量；真撞上爆显存（OOM），先老实缩一点分辨率和秒数，或者加上 `--vram-budget` 限流，别一上来就怀疑人生。
 
-下载完成后，先用官方给 W4A8 的短流程熟悉一下。下面的示例需要你的角色参考图 `sheet.png`、驱动视频 `guide.mp4`，以及单独的提示词文件 `swap_prompt.txt`：
+## 第三关：亲手跑出第一条片子
+
+权重落袋之后，最稳的开荒姿势是跟着官方的 W4A8 最小闭环跑一轮。假定你手头已经备好了三样素材：角色设定图 `sheet.png`、提供动作参考的实拍短片 `guide.mp4`，外加写好提示词的文本文件 `swap_prompt.txt`：
 
 ```bash
-# 1. 确认引擎已识别到模型（先配好 ffmpeg / ffprobe）
+# 1. 先做最后一次体检（确保 ffmpeg / ffprobe 已在 PATH 中）
 tela doctor
 
-# 2. 下载核心权重（约 29.9GB）
+# 2. 拉齐 W4A8 视频核心栈（约 29.9GB）
 tela pull ref2va --quant dit=w4a8 --quant text=w4a8 --yes
 
-# 3. 4-bit 示例使用的 Pika Flex 加速 LoRA；pull 配方不包含它，需要补下
+# 3. 补一颗官方示例用到的 Pika Flex 提速 LoRA（内置 pull 配方没打包它）
 huggingface-cli download Comfy-Org/MiniMax-H3 \
   loras/pika_h3_flex_ref2va_v1_bf16.safetensors \
   --local-dir "$HOME/.tela/models"
 ```
 
-然后执行官方仓库给出的 W4A8 Ref2VA 示例。这条命令显式启用了 W4A8；4-bit 权重上的 LoRA 必须用 `:branch`：
+齐活后直接开火渲染（再唠叨一遍：4-bit 模型挂 LoRA 尾巴上一定要写 `:branch`）：
 
 ```bash
 tela render \
@@ -152,9 +155,9 @@ tela render \
   --prompt @swap_prompt.txt -o swap_w4a8.mp4
 ```
 
-这里 `--ref guide.mp4` 提供运动、镜头与节奏参考，角色图决定替换成谁，`--audio forced` 保留引导视频音轨。`Ref2VA` 不适合只写一句很短的话：官方建议用六段式结构化提示词（主体定义、摘要、保留分析、详细描述、环境声、配乐），否则容易退化成把引导视频原样抄一遍。
+拆解一下这串参数在干嘛：`--ref guide.mp4` 负责喂给模型人物动作、运镜轨迹与剪辑节奏，`sheet.png` 告诉它把里头的人换成谁，而 `--audio forced` 则把原参考片里的声音原封不动保下来。这里有个新手极容易踩的软坑：**`Ref2VA` 非常吃提示词的结构**——要是你偷懒只塞半句大白话，模型十有八九会偷懒把参考视频原样描一遍交差；照着官方推荐的「六段式八股」（主体定义、画面摘要、保留项分析、细节铺陈、环境底噪、配乐描述）写全了，换人效果才会脱胎换骨。
 
-如果更想先生成一张图验证环境，H3-Image 的 INT4 示例是另一条路：另外准备好 `minimax-h3-image-int4.safetensors`，并让 Ostris 的 `ostris_h3_image_vae_fp16.safetensors` 位于 `vae/`：
+要是手头一时半会儿没合适的参考视频，只想先出一张静态大图验验成色，走 H3-Image 的 INT4 路线更快。提前把 `minimax-h3-image-int4.safetensors` 和 Ostris 那颗 `ostris_h3_image_vae_fp16.safetensors` 归置到位，敲下面这句就行：
 
 ```bash
 tela render \
@@ -165,66 +168,64 @@ tela render \
   -o portrait_16mp.png
 ```
 
-第一次跑建议别直接挑战 16.82MP 或长视频。先出一张小图或短片，观察 `tela doctor` 的显存提示和实际耗时，再逐步加分辨率、帧数。需要服务化时，`tela serve` 提供持久化的 OpenAI 兼容接口；命令行参数很多，建议直接对照 [CLI 文档](https://github.com/sfumato-ai/tela/blob/main/docs/cli.md) 的 Recipes 一节。
+头一回点火千万别贪大求全，先拿低分辨率小图或两三秒的短片探探路，摸清自家显卡的耗时脾气再往上加码。要是打算把引擎挂在后台给别的工具调，敲 `tela serve` 就能起一个 OpenAI 兼容的接口服；更多花式参数组合，去翻官方 [CLI 手册](https://github.com/sfumato-ai/tela/blob/main/docs/cli.md) 里的 Recipes 章节最解渴。
 
-## WebUI：不想敲命令，可以先用这些
+## 懒得敲命令行？三款热门社区 WebUI 怎么选
 
-WebUI 都是社区维护的第三方项目，**不是 Tela 官方绑定软件**。它们能帮你管理模型、选择参数、看队列和防止 OOM，但引擎与权重仍需单独准备；部分界面提供一键下载 CUDA 运行时、FFmpeg 或模型，运行前最好读一遍安装脚本和许可证。
+先叠个甲：底下聊的这三套界面全是社区用爱发电的第三方作品，**跟 Tela 官方团队没有隶属绑定关系**。它们干的是「管家兼中控台」的活儿——替你可视化管模型、点选参数、排任务队列、防爆显存，但底层的 `tela` 引擎和几十 GB 权重还是得按规矩备好；部分启动脚本带了一键补齐运行库或模型的功能，双击前花半分钟扫一眼脚本内容与开源协议总是没错的。
 
-### Tela Studio：对新手最友好的一套
+### 1. Tela Studio（综合完成度最高，新手首选）
 
-[panxxpan/Tela-H3-Studio](https://github.com/panxxpan/Tela-H3-Studio) 是目前社区里热度最高、更新最勤快的 WebUI 之一，当前为 `v0.5.8`。它在 Tela 外面包了一层本地创作中台，提供英文、简体、繁体界面，以及 **Beginner / Pro** 双工作区。
+[panxxpan/Tela-H3-Studio](https://github.com/panxxpan/Tela-H3-Studio) 是眼下社区里人气最旺、更版最勤快的图形前端（写稿时已更到 `v0.5.8`）。它相当于给冷冰冰的命令行套上了一整座本地创作工坊，自带简中、繁中与英文界面，还贴心地拆出了 **Beginner（新手） / Pro（专业）** 两套面板。
 
-- 覆盖角色替换、FL2VA 视频、超清静帧，以及分镜、局部重绘、尾帧续拍、模型管理与任务队列。
-- 设置里可以直接扫描并只读复用现有 ComfyUI 模型目录，不用复制一份；多显卡可指定 `--device`。
-- 项目 README 给出的要求是 Windows 10/11 或 Linux（Public Beta）、NVIDIA 显卡最低 **6GB 显存**；预编译引擎面向 RTX 30/40/50，RTX 20 需自行编译引擎。官方文档建议预留 **40GB+** 模型空间，32GB 及以下内存配 45～65GB 页面文件。
-- 仓库只含界面层，不带 `tela` 引擎和权重。安装思路是先把官方 Tela 压缩包解压到一个目录，再把 Studio 的 `studio/`、`run_tela.py` 和启动脚本放进去，双击启动；接着打开 **模型管家**，让程序扫描本地模型或按需下载。
+- **功能全乎**：角色替换、FL2VA 首尾帧视频、超清静帧、多镜分镜、局部重绘、尾帧续拍、任务队列以及可视化「模型管家」一应俱全。
+- **不占双份硬盘**：设置里指一下你原有的 ComfyUI 模型目录，它就能只读扫描直接复用，省得把几十 GB 文件拷来拷去；多卡机器也能用 `--device` 点名让哪张卡干活。
+- **硬件门槛**：支持 Windows 10/11 与 Linux（公测），N 卡 **6GB 显存起步**（预编译包同样认 30/40/50 系，20 系得自己编引擎）。官方建议硬盘至少留出 **40GB+**，内存要是只有 32GB 或更小，最好手动划出 45～65GB 的虚拟内存页面文件防崩。
+- **怎么装**：它仓库里只放了纯前端壳子。先把官方 Tela 预编译包解压好，再把 Studio 的 `studio/` 目录、`run_tela.py` 和启动脚本丢进同一个文件夹，双击跑起来后进「模型管家」扫盘或在线拉权重就妥了。
 
-链接：[项目仓库](https://github.com/panxxpan/Tela-H3-Studio) · [Releases](https://github.com/panxxpan/Tela-H3-Studio/releases)
+如果你主力玩角色替换、出静帧和排简单分镜，又想在 Windows 上要个省心的中文向导，从它起步最稳。
 
-适合：不想研究一堆 CLI 参数、希望有中文界面和模型下载向导、主要跑角色替换 / 静帧 / 分镜的 Windows 用户。
+直达：[GitHub 仓库](https://github.com/panxxpan/Tela-H3-Studio) · [Releases 下载](https://github.com/panxxpan/Tela-H3-Studio/releases)
 
-### Tela Workspace：偏多段剪辑、转场修复和放大对比
+### 2. Tela Workspace（长片剪辑、修接缝与超分对比利器）
 
-[mangfufu/tela-workspace](https://github.com/mangfufu/tela-workspace) 被 Tela 官方 README 列为社区 WebUI，许可证是 Apache-2.0，支持 Windows、Linux 和 WSL2，也提供 headless 模式。下载 Release 解压后，Windows 双击 `start.bat`、Linux 运行 `./start.sh`，启动器会补齐 Tela 引擎和 Python 依赖（模型单独准备），默认在 `http://127.0.0.1:17861/` 打开。
+[mangfufu/tela-workspace](https://github.com/mangfufu/tela-workspace) 已经被 Tela 官方 README 翻牌收录进社区推荐清单，挂着宽松的 Apache-2.0 协议，通吃 Windows、Linux、WSL2 乃至无头服务器（headless）部署。把 Release 包拖下来解压，Windows 双击 `start.bat`、Linux 跑 `./start.sh`，脚本会自动帮你把 Tela 引擎本体和 Python 胶水依赖补齐（模型权重照例自备），跑起来后浏览器直奔 `http://127.0.0.1:17861/` 即可。
 
 ![Tela Workspace 中文界面：项目素材库、视频预览与右侧渲染参数](/images/minimax-h3-tela-guide/tela-workspace-zh.webp)
 
-它的差异化在视频工作流：按段渲染、片段间重叠与运动延续、智能切点、接缝修复、运动引导配色，以及 RelayVSR / SeedVR2 放大后的同步对比。也能在设置里复用 ComfyUI 的模型目录，并通过本地 MCP 端口把任务和设置交给 Agent。
+它真正的杀手锏在**多镜头后期衔接**：按段切片渲染、前后段重叠运动延续、智能找切点、过渡接缝抹平、运动引导调色，甚至内建了 RelayVSR / SeedVR2 超分放大后的同屏拉帘对比。同样支持零拷贝借用 ComfyUI 模型库，还顺手暴露了本地 MCP 端口方便接 AI Agent 自动化跑批。你要是不满足于单抽三五秒素材，而是想正经拼一条连贯短片，这套工作台会非常趁手。
 
-链接：[项目仓库](https://github.com/mangfufu/tela-workspace) · [Releases](https://github.com/mangfufu/tela-workspace/releases)
+直达：[GitHub 仓库](https://github.com/mangfufu/tela-workspace) · [Releases 下载](https://github.com/mangfufu/tela-workspace/releases)
 
-适合：要做多镜头、长视频续接、局部修复或超分对比，愿意接受较新社区项目的用户。
+### 3. Tela WebUI（主打树状分支的故事板重拍）
 
-### Tela WebUI：专注分支式长视频故事板
-
-[MarsSovereign/Tela-WebUI](https://github.com/MarsSovereign/Tela-WebUI) 同样被官方 README 收录。它基于 Tela Studio `v0.5.1` 的界面继续开发，和上游是两个独立项目；优势是 **多段长视频的故事板树**：某一镜不满意，可以从任意片段分支重拍，保留原版本，只重算受影响的片段。
+[MarsSovereign/Tela-WebUI](https://github.com/MarsSovereign/Tela-WebUI) 同样躺在官方 README 的收录名单里。它早先是从 Tela Studio `v0.5.1` 分叉出来的，如今已经独立长出了自己的脾气——核心卖点是一棵**可随时分叉的长视频故事板树**：拍长片时要是第三镜动作崩了，直接从第二镜末尾劈出一根新树枝重抽，既不会覆盖老版本，也不用傻乎乎把整条长片推倒重算。
 
 ![Tela WebUI 的故事板分支界面：主版本与改拍支线并存](/images/minimax-h3-tela-guide/tela-webui-storyboard.webp)
 
-项目标称从 **6GB 显存**起可用，并提供 8 / 12 / 16GB 档的内存设置。安装方式与 Studio 类似：准备官方 Tela 发布包，把仓库的 `studio/`、`run_tela.py` 和启动脚本放进去，用模型管理功能选择本地模型或下载。当前仅面向 Windows 10/11 与预编译 RTX 30/40/50。
+门槛同样标在 **6GB 显存**，内置了 8 / 12 / 16GB 三档省心内存预设；装法跟 Studio 如出一辙，把 `studio/`、`run_tela.py` 和启动脚本塞进官方 Tela 目录就行，不过目前只照顾 Windows 10/11 加 RTX 30/40/50 系显卡。简单说：冲着「多段续拍 + 随时悔棋开支线」去的选它；图模型管家全面、紧跟上游最新特性的，还是回看上面的 Tela Studio。
 
-链接：[项目仓库](https://github.com/MarsSovereign/Tela-WebUI) · [Releases](https://github.com/MarsSovereign/Tela-WebUI/releases)
+直达：[GitHub 仓库](https://github.com/MarsSovereign/Tela-WebUI) · [Releases 下载](https://github.com/MarsSovereign/Tela-WebUI/releases)
 
-适合：重点就是多段续写和“从某一帧起改一版”，愿意用较年轻的社区分支的用户。想要更全的模型管理与上游新功能，优先看 Tela Studio。
+> **老 ComfyUI 玩家留步**：其实也不用跟原来的工作流一刀两断——Tela 官方仓库自带了一个极轻量的 [`comfyui/` 插件目录](https://github.com/sfumato-ai/tela/tree/main/comfyui)，装上后能直接把画布里的 H3 推理活儿甩给本机后台的 `tela serve` 跑，既有原生 C++ 的爽快，又不耽误你接前后的老节点。
 
-> 已经在用 ComfyUI？官方还提供轻量 `comfyui/` 节点，把工作流里的 H3 节点转交给本机 `tela serve`，而不是要求你把整套节点图完全抛弃。入口在 [Tela 仓库的 comfyui 目录](https://github.com/sfumato-ai/tela/tree/main/comfyui)。
+## 看看上限在哪：官方 Showcase 精选样片
 
-## 一些值得看的 Demo
+底下挑的几支样片全部出自引擎作者维护的公开数据集 [sfumato-ai/tela-showcase](https://huggingface.co/datasets/sfumato-ai/tela-showcase)（非我本机跑出）。人家测的时候主力卡是 RTX 4090 乃至租来的 RTX PRO 6000，每条片子的采样步数、帧数和提示词精细度也不一样，看个能力边界就好，别直接跟自家小显存的耗时硬比：
 
-下面链接全部来自 Tela 作者的官方演示数据集 [sfumato-ai/tela-showcase](https://huggingface.co/datasets/sfumato-ai/tela-showcase)，不是本文实机生成。官方多数对比跑在 RTX 4090 或租用的 RTX PRO 6000 上，帧数、提示词和采样设置各不相同，看效果时也要看条件。
+- **[单张立绘驱动 5.17 秒全身动作（W4A8）](https://huggingface.co/datasets/sfumato-ai/tela-showcase/blob/main/videos/dama_steps5s_w4a8.mp4)**：把二次元插画姑娘无缝塞进真人实拍动作里，连音轨一块儿留住。一眼就能看懂 Ref2VA 是干嘛的，还能顺手跟同目录的 INT8 原版对比看看 4-bit 到底丢没丢细节。
+- **[双参考视频、多角色咖啡馆对戏](https://huggingface.co/datasets/sfumato-ai/tela-showcase/blob/main/multi-video/cara_and_dama_cafe_out.mp4)**：同时喂进去两段动作参考和两套人设，演示双人同框交互与口型对白同步，已经有点微型虚拟剧组的意思了。
+- **[FL2VA 首尾帧脑补过渡](https://huggingface.co/datasets/sfumato-ai/tela-showcase/blob/main/videos/fl2va_first_last_ugc.mp4)**：只给第一帧和最后一帧，中间怎么运镜、发什么声全交由模型自己圆回来，拿来做创意转场或无缝循环壁纸是一绝。
+- **[15 秒长镜头窗口续写与显存预热](https://huggingface.co/datasets/sfumato-ai/tela-showcase/blob/main/warmup/dama_15s_warmup4_5.mp4)**：展示怎么靠滑动窗口把单镜头一路续到十五秒，同时把显存水位稳稳摁住不炸。
+- **[6GB 显存预算硬跑 8 秒换人](https://huggingface.co/datasets/sfumato-ai/tela-showcase/blob/main/vram_3gb/cara_8s_6gb.mp4)**：低显存流式模式的活教材。成片画质能打消不少顾虑，至于背后多熬了多少读盘时间，心里有数就行。
+- **[去官方 Showcase 翻全集](https://huggingface.co/datasets/sfumato-ai/tela-showcase/tree/main)**：仓库里还躺着 16.82MP 超清人像、分镜、局部重绘和超分对比等一众原片。
 
-- **[同一张角色设定图，驱动 5.17 秒全身动作（W4A8）](https://huggingface.co/datasets/sfumato-ai/tela-showcase/blob/main/videos/dama_steps5s_w4a8.mp4)**：把绘画中的女性角色替换进真人运动参考，保留动作与音频。这是理解 Ref2VA 最直观的样例，也能和官方 INT8 版直接对照量化差距。
-- **[双视频、多人物咖啡馆对话](https://huggingface.co/datasets/sfumato-ai/tela-showcase/blob/main/multi-video/cara_and_dama_cafe_out.mp4)**：同时喂入两段参考视频和角色设定，展示多人运动、自然互动与同步声音，比单人换脸更接近“小剧组”用法。
-- **[FL2VA 首尾帧控制](https://huggingface.co/datasets/sfumato-ai/tela-showcase/blob/main/videos/fl2va_first_last_ugc.mp4)**：给定开场和收尾画面，让模型补齐中间运动和声音。适合广告转场、镜头衔接与循环素材。
-- **[15 秒长视频续写与显存温水测试](https://huggingface.co/datasets/sfumato-ai/tela-showcase/blob/main/warmup/dama_15s_warmup4_5.mp4)**：观察官方如何用窗口续写长片并稳定显存，适合想拍超过一个镜头长度的用户。
-- **[6GB 显存预算下的 8 秒人物替换](https://huggingface.co/datasets/sfumato-ai/tela-showcase/blob/main/vram_3gb/cara_8s_6gb.mp4)**：官方低显存系列的一例，可与 24GB 档位并排比较速度与质量；再次提醒这是流式预算模式，不是“6GB 等于 24GB 体验”。
-- **[官方完整 Showcase](https://huggingface.co/datasets/sfumato-ai/tela-showcase/tree/main)**：还包含 16.82MP 静帧、首尾帧循环、分镜、局部重绘、参考模块和超分等。
+## 商用前先踩一脚刹车：协议与合规红线
 
-## 入坑前要知道的许可证与边界
+**先说引擎：Tela 不是 MIT / Apache 那种随便白嫖商用的宽松开源。** 它挂的是 **BUSL-1.1** 协议——自己玩、搞科研、公司内部技术摸底，或者年营收 / 融资额没过 100 万美元的小团队商用，统统免费放行；但凡跨过了百万美元这道坎、想包一层壳对外卖托管推理 API，或者找作者定制底层 CUDA / Blackwell 内核，都得正经去谈商业授权。况且官方也把话挑明了：v1.0 正式版落地前全是 beta，更版偶尔带出点新 bug 纯属正常。
 
-**Tela 引擎不是 MIT 那类随便商用的许可。** 它采用 BUSL-1.1：个人、学术、评估以及年收入/融资低于 100 万美元的商用可免费使用；达到门槛的生产商用、对外提供托管推理 API，或需要定制 CUDA/Blackwell 内核，需要另行取得商业授权。项目自己也说 v1.0 前仍是 beta，升级可能带来回归。
+**再说权重：模型本身还背着另一套紧箍咒。** MiniMax H3 走的是专属社区许可，模型卡上白纸黑字列着地域限制条款（涉及欧盟、英国、韩国、美国等司法辖区，动用前需核实是否有额外授权），对对外提供托管服务及超额营收同样卡了门槛。咱这篇纯粹是玩家视角的技术折腾笔记，不构成任何法律建议；真打算搬进公司业务线或上线赚钱的产品里，务必先把 [INT4 权重仓里的 LICENSE 原文](https://huggingface.co/sfumato-ai/MiniMax-H3-INT4/blob/main/LICENSE) 逐条啃透、找法务把好关。
 
-**模型权重还有自己的许可。** MiniMax H3 使用社区许可，模型卡明确列出地域限制（包括欧盟、英国、韩国、美国等地，需看是否另行取得授权），并对托管服务、年收入达到门槛的商业用途设有限制。本文只介绍技术，不构成法律意见；真要在公司或线上产品里用，请读 [INT4 仓库的 LICENSE](https://huggingface.co/sfumato-ai/MiniMax-H3-INT4/blob/main/LICENSE) 并咨询合规。
+---
 
-最后给你一条省流路线：**RTX 30/40 系从 W4A8 + 4-bit 编码器入门；RTX 50 系可用 NVFP4，但别忽视 16GB 的视频显存门槛；有 24GB 显存和 64GB 内存、又不想折腾，就保留 INT8。** 先让 `tela doctor` 通过、下好一套最小栈、跑出一个短片，再考虑 WebUI、分镜和长视频。
+最后收束成一条最不折腾的开荒路线：**先敲 `tela doctor` 把环境绿灯凑齐 → 对号入座拉一套最小权重（30/40 系拿 W4A8，50 系尝鲜 NVFP4，24G 显存配 64G 内存直接留 INT8） → 命令行跑通第一支三秒短片**。等底子确定稳了，再挑顺眼的 WebUI 往上叠分镜和长片，一步一个脚印最舒坦。
