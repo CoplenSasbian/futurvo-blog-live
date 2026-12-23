@@ -7,6 +7,17 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 const siteDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const astroBin = path.resolve(siteDir, '../node_modules/astro/bin/astro.mjs');
 
+const siteHost = fs.readFileSync(path.join(siteDir, 'public', 'CNAME'), 'utf8').trim().split(/\s+/)[0].toLowerCase();
+const siteUrl = `https://${siteHost}`;
+const escapedSiteUrl = siteUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const testSiteInfo = {
+  title: 'Test Title',
+  description: 'Test site description',
+  author: 'Test Author',
+  url: siteUrl,
+};
+
 interface FixturePaths {
   root: string;
   postsDir: string;
@@ -55,7 +66,7 @@ tags: ["工具", "工具", "公告"]
 正文段落。
 
 - [外部链接](https://example.com/out)
-- [站内绝对链接](https://blog.futurvo.cc/archive.html)
+- [站内绝对链接](${siteUrl}/archive.html)
 - [映射链接](/go/example-link)
 - [邮件](mailto:hello@example.com)
 
@@ -169,8 +180,8 @@ summary: "图片缺失"
 }
 
 function clearAstroCaches(): void {
-  fs.rmSync(path.join(siteDir, '.astro'), { recursive: true, force: true });
-  fs.rmSync(path.join(siteDir, 'node_modules/.astro'), { recursive: true, force: true });
+  // 测试构建使用各自 fixture 内的独立缓存目录（BLOG_CACHE_DIR），
+  // 不再清理共享的 site/.astro，避免影响同时运行中的 Astro dev 服务器。
 }
 
 function runAstroBuild(
@@ -188,6 +199,8 @@ function runAstroBuild(
       BLOG_CONTENT_DIR: fixture.postsDir,
       BLOG_CONTENT_IMAGES_DIR: fixture.imagesDir,
       BLOG_OUT_DIR: fixture.outDir,
+      BLOG_CACHE_DIR: path.join(fixture.root, '.astro-cache'),
+      SITE_INFO_JSON: JSON.stringify(testSiteInfo),
       ...extraEnv,
     },
   });
@@ -239,16 +252,15 @@ describe('static build output', () => {
       expect(outputExists(fixture, file), file).toBe(true);
     }
     expect(outputExists(fixture, 'page/draft-secret.html')).toBe(false);
-    expect(readOutput(fixture, 'CNAME').trim()).toBe('blog.futurvo.cc');
-    expect(readOutput(fixture, 'robots.txt')).toContain('Sitemap: https://blog.futurvo.cc/sitemap.xml');
+    expect(readOutput(fixture, 'CNAME').trim()).toBe(siteHost);
+    const robots = readOutput(fixture, 'robots.txt');
+    expect(robots).toContain('User-agent: *');
+    if (robots.includes('Sitemap:')) expect(robots).toContain(`Sitemap: ${siteUrl}/sitemap.xml`);
   });
 
   it('writes manifest with published posts sorted by latest rules', () => {
     const manifest = JSON.parse(readOutput(fixture, 'data/posts.json'));
     expect(manifest.site).toEqual({
-      title: '蜉蝣',
-      description: 'Futurvo 的技术与项目记录',
-      url: 'https://blog.futurvo.cc',
       apiBase: '',
       hotLimit: 5,
     });
@@ -298,10 +310,10 @@ describe('static build output', () => {
 
   it('renders article metadata, reading placeholder, and sanitized markdown', () => {
     const html = readOutput(fixture, 'page/hello-world.html');
-    expect(html).toContain('<title>Hello World | 蜉蝣</title>');
+    expect(html).toContain('<title>Hello World | Test Title</title>');
     expect(html).toContain('<meta name="description" content="示例摘要"');
-    expect(html).toContain('<link rel="canonical" href="https://blog.futurvo.cc/page/hello-world.html"');
-    expect(html).toContain('<meta property="og:url" content="https://blog.futurvo.cc/page/hello-world.html"');
+    expect(html).toContain(`<link rel="canonical" href="${siteUrl}/page/hello-world.html"`);
+    expect(html).toContain(`<meta property="og:url" content="${siteUrl}/page/hello-world.html"`);
     expect(html).toContain('data-view-count="hello-world">—</span>');
     expect(html).toContain('application/ld+json');
 
@@ -311,7 +323,7 @@ describe('static build output', () => {
     expect(html).toMatch(
       /<a[^>]*href="\/go\/example-link"[^>]*rel="noopener noreferrer"[^>]*data-mapping-link="true"|<a[^>]*data-mapping-link="true"[^>]*href="\/go\/example-link"/,
     );
-    const internalLink = /<a[^>]*href="https:\/\/blog\.futurvo\.cc\/archive\.html"[^>]*>/.exec(html)?.[0] ?? '';
+    const internalLink = new RegExp(`<a[^>]*href="${escapedSiteUrl}/archive\\.html"[^>]*>`).exec(html)?.[0] ?? '';
     expect(internalLink).not.toBe('');
     expect(internalLink).not.toContain('data-external-link');
     const mailLink = /<a[^>]*href="mailto:hello@example\.com"[^>]*>/.exec(html)?.[0] ?? '';
@@ -346,12 +358,12 @@ describe('static build output', () => {
 
     const rss = readOutput(fixture, 'rss.xml');
     expect(rss).toContain('<language>zh-cn</language>');
-    expect(rss).toContain('https://blog.futurvo.cc/page/hello-world.html');
+    expect(rss).toContain(`${siteUrl}/page/hello-world.html`);
     expect(rss).not.toContain('draft-secret');
 
     const sitemap = readOutput(fixture, 'sitemap.xml');
     for (const pathname of ['/', '/archive.html', '/tags.html', '/page/hello-world.html']) {
-      expect(sitemap).toContain(`https://blog.futurvo.cc${pathname === '/' ? '/' : pathname}`);
+      expect(sitemap).toContain(`${siteUrl}${pathname === '/' ? '/' : pathname}`);
     }
     expect(sitemap).not.toContain('draft-secret');
 

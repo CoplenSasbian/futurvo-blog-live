@@ -4,22 +4,34 @@ import {
   isPlainObject,
   isValidSlug,
   normalizeExternalUrl,
+  parseStoredSiteInfo,
   parseAllowedOrigins,
   parseHotParam,
+  parseAdminLogPageParams,
+  parseLoginInput,
   parseSlugsParam,
   parseTagLimitParam,
   parseTagsParam,
   parseTagsInput,
+  parseVisitorsPageParams,
+  validateVisitInput,
   validateLinkConfig,
+  validateAdminStatsInput,
+  validateSiteInfoInput,
 } from './validation';
 
 interface Env {
   DB: D1Database;
   ALLOWED_ORIGINS?: string;
+  SITE_KV?: KVNamespace;
+  ADMIN_TOKEN?: string;
 }
 
 const SERVICE_NAME = 'futurvo-blog-views';
 const SERVICE_VERSION = '1';
+const SITE_CONFIG_KEY = 'site:config';
+const ADMIN_SESSION_PREFIX = 'admin:session:';
+const ADMIN_SESSION_TTL_SECONDS = 8 * 60 * 60;
 const DEFAULT_ALLOWED_ORIGINS = [
   'http://localhost:4321',
   'http://127.0.0.1:4321',
@@ -42,6 +54,10 @@ type ApiErrorCode =
   | 'INVALID_URL'
   | 'INVALID_TAGS'
   | 'INVALID_QUERY'
+  | 'UNAUTHORIZED'
+  | 'INVALID_SITE_CONFIG'
+  | 'INVALID_STATS'
+  | 'INVALID_VISIT'
   | 'INVALID_JSON'
   | 'PAYLOAD_TOO_LARGE'
   | 'ORIGIN_NOT_ALLOWED'
@@ -55,6 +71,10 @@ const ERROR_MESSAGES: Record<ApiErrorCode, string> = {
   INVALID_URL: 'url 格式不合法',
   INVALID_TAGS: 'tags 格式不合法',
   INVALID_QUERY: '查询参数不合法',
+  UNAUTHORIZED: '未授权：请检查管理令牌',
+  INVALID_SITE_CONFIG: '站点配置格式不合法',
+  INVALID_STATS: '热度数据格式不合法',
+  INVALID_VISIT: '访客信息格式不合法',
   INVALID_JSON: '请求体不是合法 JSON',
   PAYLOAD_TOO_LARGE: '请求体过大',
   ORIGIN_NOT_ALLOWED: '来源不被允许',
@@ -115,8 +135,8 @@ function apiError(
 
 function preflightResponse(origin: string | null): Response {
   const headers = new Headers({
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Methods': 'GET, PUT, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Access-Control-Max-Age': '86400',
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
@@ -234,6 +254,41 @@ async function readHotTags(
     .filter((row) => Number.isInteger(row.views) && row.views > 0);
 }
 
+interface HeatColumns {
+  views: Record<string, number>;
+  realViews: Record<string, number>;
+}
+
+async function readAllViews(db: D1Database): Promise<HeatColumns> {
+  const result = await db
+    .prepare('SELECT slug, views, real_views FROM views ORDER BY slug ASC')
+    .all<{ slug: string; views: number; real_views: number }>();
+  const views: Record<string, number> = {};
+  const realViews: Record<string, number> = {};
+  for (const row of result.results ?? []) {
+    const displayed = Number(row.views);
+    const real = Number(row.real_views);
+    if (Number.isInteger(displayed) && displayed > 0) views[row.slug] = displayed;
+    if (Number.isInteger(real) && real > 0) realViews[row.slug] = real;
+  }
+  return { views, realViews };
+}
+
+async function readAllTagViews(db: D1Database): Promise<HeatColumns> {
+  const result = await db
+    .prepare('SELECT tag, views, real_views FROM tag_views ORDER BY tag ASC')
+    .all<{ tag: string; views: number; real_views: number }>();
+  const views: Record<string, number> = {};
+  const realViews: Record<string, number> = {};
+  for (const row of result.results ?? []) {
+    const displayed = Number(row.views);
+    const real = Number(row.real_views);
+    if (Number.isInteger(displayed) && displayed > 0) views[row.tag] = displayed;
+    if (Number.isInteger(real) && real > 0) realViews[row.tag] = real;
+  }
+  return { views, realViews };
+}
+
 async function incrementView(
   db: D1Database,
   slug: string,
@@ -243,10 +298,11 @@ async function incrementView(
   const statements: D1PreparedStatement[] = [
     db
       .prepare(
-        `INSERT INTO views (slug, views, updated_at)
-         VALUES (?1, 1, ?2)
+        `INSERT INTO views (slug, views, real_views, updated_at)
+         VALUES (?1, 1, 1, ?2)
          ON CONFLICT(slug) DO UPDATE SET
            views = views + 1,
+           real_views = real_views + 1,
            updated_at = excluded.updated_at
          RETURNING views`,
       )
@@ -254,10 +310,11 @@ async function incrementView(
     ...tags.map((tag) =>
       db
         .prepare(
-          `INSERT INTO tag_views (tag, views, updated_at)
-           VALUES (?1, 1, ?2)
+          `INSERT INTO tag_views (tag, views, real_views, updated_at)
+           VALUES (?1, 1, 1, ?2)
            ON CONFLICT(tag) DO UPDATE SET
              views = views + 1,
+             real_views = real_views + 1,
              updated_at = excluded.updated_at`,
         )
         .bind(tag, updatedAt),
@@ -354,6 +411,500 @@ async function handleOverview(
   const tags = await readHotTags(env.DB, tagsResult.value);
   return apiJson(
     { views, hot, tags, generatedAt: new Date().toISOString() },
+    200,
+    origin,
+    originAllowed,
+  );
+}
+
+function timingSafeEqual(a: string, b: string): boolean {
+  const left = new TextEncoder().encode(a);
+  const right = new TextEncoder().encode(b);
+  if (left.length !== right.length) return false;
+  let diff = 0;
+  for (let i = 0; i < left.length; i += 1) diff |= left[i]! ^ right[i]!;
+  return diff === 0;
+}
+
+function generateSessionToken(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+interface AdminSession {
+  createdAt: string;
+  expiresAt: string;
+}
+
+async function getAdminSession(
+  request: Request,
+  env: Env,
+): Promise<{ token: string; session: AdminSession } | null> {
+  if (!env.SITE_KV) return null;
+  const header = request.headers.get('Authorization') ?? '';
+  const match = /^Bearer\s+(.+)$/i.exec(header.trim());
+  const token = match?.[1]?.trim() ?? '';
+  if (!/^[a-f0-9]{64}$/.test(token)) return null;
+  const key = `${ADMIN_SESSION_PREFIX}${token}`;
+  const raw = await env.SITE_KV.get(key);
+  if (!raw) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    await env.SITE_KV.delete(key);
+    return null;
+  }
+  if (
+    !isPlainObject(parsed) ||
+    typeof parsed.createdAt !== 'string' ||
+    typeof parsed.expiresAt !== 'string'
+  ) {
+    await env.SITE_KV.delete(key);
+    return null;
+  }
+  const expiresMs = Date.parse(parsed.expiresAt);
+  if (!Number.isFinite(expiresMs) || expiresMs <= Date.now()) {
+    await env.SITE_KV.delete(key);
+    return null;
+  }
+  return { token, session: { createdAt: parsed.createdAt, expiresAt: parsed.expiresAt } };
+}
+
+interface AdminLogContext {
+  ip: string;
+  country: string;
+  region: string;
+  city: string;
+  colo: string;
+  timezone: string;
+  userAgent: string;
+}
+
+function readAdminLogContext(request: Request): AdminLogContext {
+  const cf = (request as unknown as { cf?: Record<string, unknown> }).cf ?? {};
+  const asText = (value: unknown) => (typeof value === 'string' ? value : '');
+  const forwarded = (request.headers.get('X-Forwarded-For') ?? '').split(',')[0]?.trim() ?? '';
+  const ip = (request.headers.get('CF-Connecting-IP') ?? '').trim() || forwarded;
+  return {
+    ip: ip.slice(0, 64),
+    country: asText(cf.country).slice(0, 64),
+    region: asText(cf.region).slice(0, 128),
+    city: asText(cf.city).slice(0, 128),
+    colo: asText(cf.colo).slice(0, 32),
+    timezone: asText(cf.timezone).slice(0, 64),
+    userAgent: (request.headers.get('User-Agent') ?? '').slice(0, 300),
+  };
+}
+
+async function writeAdminLog(
+  env: Env,
+  request: Request,
+  action: string,
+  detail = '',
+): Promise<void> {
+  try {
+    const context = readAdminLogContext(request);
+    await env.DB.prepare(
+      `INSERT INTO admin_logs (action, ip, country, region, city, colo, timezone, user_agent, detail, created_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`,
+    )
+      .bind(
+        action,
+        context.ip,
+        context.country,
+        context.region,
+        context.city,
+        context.colo,
+        context.timezone,
+        context.userAgent,
+        detail.slice(0, 500),
+        new Date().toISOString(),
+      )
+      .run();
+  } catch {
+    // 审计日志写入失败不应影响主流程
+  }
+}
+
+interface AdminLogRow {
+  id: number;
+  action: string;
+  ip: string;
+  country: string;
+  region: string;
+  city: string;
+  colo: string;
+  timezone: string;
+  user_agent: string;
+  detail: string;
+  created_at: string;
+}
+
+async function readAdminLogs(db: D1Database, limit: number, offset: number) {
+  const result = await db
+    .prepare(
+      `SELECT id, action, ip, country, region, city, colo, timezone, user_agent, detail, created_at
+       FROM admin_logs ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`,
+    )
+    .bind(limit, offset)
+    .all<AdminLogRow>();
+  return (result.results ?? []).map((row) => ({
+    id: Number(row.id),
+    action: row.action,
+    ip: row.ip,
+    country: row.country,
+    region: row.region,
+    city: row.city,
+    colo: row.colo,
+    timezone: row.timezone,
+    userAgent: row.user_agent,
+    detail: row.detail,
+    createdAt: row.created_at,
+  }));
+}
+
+async function handleSite(
+  request: Request,
+  env: Env,
+  origin: string | null,
+  originAllowed: boolean,
+): Promise<Response> {
+  if (request.method !== 'GET') {
+    return methodNotAllowed('GET, OPTIONS', origin, originAllowed);
+  }
+  if (!env.SITE_KV) return apiError('SERVICE_UNAVAILABLE', 503, origin, originAllowed);
+  const raw = await env.SITE_KV.get(SITE_CONFIG_KEY);
+  return apiJson(
+    { site: parseStoredSiteInfo(raw), generatedAt: new Date().toISOString() },
+    200,
+    origin,
+    originAllowed,
+  );
+}
+
+async function handleAdminLogin(
+  request: Request,
+  env: Env,
+  origin: string | null,
+  originAllowed: boolean,
+): Promise<Response> {
+  if (request.method !== 'POST') {
+    return methodNotAllowed('POST, OPTIONS', origin, originAllowed);
+  }
+  const expected = env.ADMIN_TOKEN?.trim();
+  if (!env.SITE_KV || !expected) {
+    return apiError('SERVICE_UNAVAILABLE', 503, origin, originAllowed);
+  }
+  const body = await readJsonObjectBody(request);
+  if (!body.ok) {
+    if (body.code === 'PAYLOAD_TOO_LARGE') {
+      return apiError('PAYLOAD_TOO_LARGE', 413, origin, originAllowed);
+    }
+    return apiError('INVALID_JSON', 400, origin, originAllowed);
+  }
+  const input = parseLoginInput(body.value);
+  if (!input.ok) return apiError('INVALID_JSON', 400, origin, originAllowed);
+  if (!timingSafeEqual(input.password, expected)) {
+    await writeAdminLog(env, request, 'login_failed', '密码错误');
+    return apiError('UNAUTHORIZED', 401, origin, originAllowed, { 'WWW-Authenticate': 'Bearer' });
+  }
+  const token = generateSessionToken();
+  const createdAt = new Date().toISOString();
+  const expiresAt = new Date(Date.now() + ADMIN_SESSION_TTL_SECONDS * 1000).toISOString();
+  await env.SITE_KV.put(
+    `${ADMIN_SESSION_PREFIX}${token}`,
+    JSON.stringify({ createdAt, expiresAt }),
+    { expirationTtl: ADMIN_SESSION_TTL_SECONDS },
+  );
+  await writeAdminLog(env, request, 'login', `登录成功，授权令牌有效期至 ${expiresAt}`);
+  return apiJson({ token, expiresAt }, 200, origin, originAllowed);
+}
+
+async function handleAdminLogout(
+  request: Request,
+  env: Env,
+  origin: string | null,
+  originAllowed: boolean,
+): Promise<Response> {
+  if (request.method !== 'POST') {
+    return methodNotAllowed('POST, OPTIONS', origin, originAllowed);
+  }
+  const session = await getAdminSession(request, env);
+  if (!session) {
+    return apiError('UNAUTHORIZED', 401, origin, originAllowed, { 'WWW-Authenticate': 'Bearer' });
+  }
+  if (env.SITE_KV) await env.SITE_KV.delete(`${ADMIN_SESSION_PREFIX}${session.token}`);
+  await writeAdminLog(env, request, 'logout', '退出登录并注销授权令牌');
+  return apiJson({ ok: true }, 200, origin, originAllowed);
+}
+
+async function handleAdminLogs(
+  request: Request,
+  url: URL,
+  env: Env,
+  origin: string | null,
+  originAllowed: boolean,
+): Promise<Response> {
+  if (request.method !== 'GET') {
+    return methodNotAllowed('GET, OPTIONS', origin, originAllowed);
+  }
+  const session = await getAdminSession(request, env);
+  if (!session) {
+    return apiError('UNAUTHORIZED', 401, origin, originAllowed, { 'WWW-Authenticate': 'Bearer' });
+  }
+  const pageResult = parseAdminLogPageParams(url.searchParams);
+  if (!pageResult.ok) return apiError('INVALID_QUERY', 400, origin, originAllowed);
+  const { page: requestedPage, pageSize } = pageResult.value;
+  const totalRow = await env.DB.prepare('SELECT COUNT(*) AS total FROM admin_logs').first<{ total: number }>();
+  const total = Number(totalRow?.total ?? 0);
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(requestedPage, totalPages);
+  const logs = await readAdminLogs(env.DB, pageSize, (page - 1) * pageSize);
+  return apiJson(
+    { logs, pagination: { page, pageSize, total, totalPages }, generatedAt: new Date().toISOString() },
+    200,
+    origin,
+    originAllowed,
+  );
+}
+
+async function handleAdminSite(
+  request: Request,
+  env: Env,
+  origin: string | null,
+  originAllowed: boolean,
+): Promise<Response> {
+  if (request.method !== 'PUT') {
+    return methodNotAllowed('PUT, OPTIONS', origin, originAllowed);
+  }
+  const session = await getAdminSession(request, env);
+  if (!session) {
+    return apiError('UNAUTHORIZED', 401, origin, originAllowed, { 'WWW-Authenticate': 'Bearer' });
+  }
+  if (!env.SITE_KV) return apiError('SERVICE_UNAVAILABLE', 503, origin, originAllowed);
+  const body = await readJsonObjectBody(request);
+  if (!body.ok) {
+    if (body.code === 'PAYLOAD_TOO_LARGE') {
+      return apiError('PAYLOAD_TOO_LARGE', 413, origin, originAllowed);
+    }
+    return apiError('INVALID_JSON', 400, origin, originAllowed);
+  }
+  const result = validateSiteInfoInput(body.value);
+  if (!result.ok) return apiError('INVALID_SITE_CONFIG', 400, origin, originAllowed);
+  const previous = parseStoredSiteInfo(await env.SITE_KV.get(SITE_CONFIG_KEY));
+  const changedFields = (['title', 'description', 'author', 'url'] as const).filter(
+    (field) => previous[field] !== result.site[field],
+  );
+  const savedAt = new Date().toISOString();
+  await env.SITE_KV.put(SITE_CONFIG_KEY, JSON.stringify(result.site));
+  await writeAdminLog(
+    env,
+    request,
+    'site_update',
+    changedFields.length > 0 ? `修改字段：${changedFields.join('、')}` : '保存站点信息（内容无变化）',
+  );
+  return apiJson({ site: result.site, savedAt }, 200, origin, originAllowed);
+}
+
+async function handleAdminStats(
+  request: Request,
+  env: Env,
+  origin: string | null,
+  originAllowed: boolean,
+): Promise<Response> {
+  if (request.method !== 'GET' && request.method !== 'PUT') {
+    return methodNotAllowed('GET, PUT, OPTIONS', origin, originAllowed);
+  }
+  const session = await getAdminSession(request, env);
+  if (!session) {
+    return apiError('UNAUTHORIZED', 401, origin, originAllowed, { 'WWW-Authenticate': 'Bearer' });
+  }
+  if (request.method === 'GET') {
+    const [viewStats, tagStats] = await Promise.all([readAllViews(env.DB), readAllTagViews(env.DB)]);
+    return apiJson(
+      {
+        views: viewStats.views,
+        realViews: viewStats.realViews,
+        tags: tagStats.views,
+        realTags: tagStats.realViews,
+        generatedAt: new Date().toISOString(),
+      },
+      200,
+      origin,
+      originAllowed,
+    );
+  }
+  const body = await readJsonObjectBody(request);
+  if (!body.ok) {
+    if (body.code === 'PAYLOAD_TOO_LARGE') {
+      return apiError('PAYLOAD_TOO_LARGE', 413, origin, originAllowed);
+    }
+    return apiError('INVALID_JSON', 400, origin, originAllowed);
+  }
+  const result = validateAdminStatsInput(body.value);
+  if (!result.ok) return apiError('INVALID_STATS', 400, origin, originAllowed);
+  const now = new Date().toISOString();
+  const statements: D1PreparedStatement[] = [];
+  for (const item of result.stats.views) {
+    statements.push(
+      env.DB.prepare(
+        `INSERT INTO views (slug, views, real_views, updated_at) VALUES (?1, ?2, 0, ?3)
+         ON CONFLICT(slug) DO UPDATE SET views = excluded.views, updated_at = excluded.updated_at`,
+      ).bind(item.slug, item.views, now),
+    );
+  }
+  for (const item of result.stats.tags) {
+    statements.push(
+      env.DB.prepare(
+        `INSERT INTO tag_views (tag, views, real_views, updated_at) VALUES (?1, ?2, 0, ?3)
+         ON CONFLICT(tag) DO UPDATE SET views = excluded.views, updated_at = excluded.updated_at`,
+      ).bind(item.name, item.views, now),
+    );
+  }
+  if (statements.length > 0) await env.DB.batch(statements);
+  const detailParts: string[] = [];
+  if (result.stats.views.length > 0) {
+    detailParts.push(`文章热度：${result.stats.views.map((item) => `${item.slug}=${item.views}`).join('、')}`);
+  }
+  if (result.stats.tags.length > 0) {
+    detailParts.push(`标签热度：${result.stats.tags.map((item) => `${item.name}=${item.views}`).join('、')}`);
+  }
+  await writeAdminLog(env, request, 'stats_update', detailParts.join('；') || '保存热度数据');
+  const [viewStats, tagStats] = await Promise.all([readAllViews(env.DB), readAllTagViews(env.DB)]);
+  return apiJson(
+    {
+      views: viewStats.views,
+      realViews: viewStats.realViews,
+      tags: tagStats.views,
+      realTags: tagStats.realViews,
+      savedAt: now,
+    },
+    200,
+    origin,
+    originAllowed,
+  );
+}
+
+interface VisitorRow {
+  fingerprint: string;
+  visits: number;
+  first_seen_at: string;
+  last_seen_at: string;
+  ip: string;
+  country: string;
+  region: string;
+  city: string;
+  colo: string;
+  timezone: string;
+  user_agent: string;
+  last_path: string;
+}
+
+async function handleVisit(
+  request: Request,
+  env: Env,
+  origin: string | null,
+  originAllowed: boolean,
+): Promise<Response> {
+  if (request.method !== 'POST') {
+    return methodNotAllowed('POST, OPTIONS', origin, originAllowed);
+  }
+  const body = await readJsonObjectBody(request);
+  if (!body.ok) {
+    if (body.code === 'PAYLOAD_TOO_LARGE') {
+      return apiError('PAYLOAD_TOO_LARGE', 413, origin, originAllowed);
+    }
+    return apiError('INVALID_JSON', 400, origin, originAllowed);
+  }
+  const result = validateVisitInput(body.value);
+  if (!result.ok) return apiError('INVALID_VISIT', 400, origin, originAllowed);
+  const context = readAdminLogContext(request);
+  const now = new Date().toISOString();
+  await env.DB.prepare(
+    `INSERT INTO visitors
+       (fingerprint, visits, first_seen_at, last_seen_at, ip, country, region, city, colo, timezone, user_agent, last_path)
+     VALUES (?1, 1, ?2, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+     ON CONFLICT(fingerprint) DO UPDATE SET
+       visits = visits + 1,
+       last_seen_at = excluded.last_seen_at,
+       ip = excluded.ip,
+       country = excluded.country,
+       region = excluded.region,
+       city = excluded.city,
+       colo = excluded.colo,
+       timezone = excluded.timezone,
+       user_agent = excluded.user_agent,
+       last_path = excluded.last_path`,
+  )
+    .bind(
+      result.value.fingerprint,
+      now,
+      context.ip,
+      context.country,
+      context.region,
+      context.city,
+      context.colo,
+      context.timezone,
+      context.userAgent,
+      result.value.path,
+    )
+    .run();
+  return apiJson({ ok: true }, 200, origin, originAllowed);
+}
+
+async function handleAdminVisitors(
+  request: Request,
+  url: URL,
+  env: Env,
+  origin: string | null,
+  originAllowed: boolean,
+): Promise<Response> {
+  if (request.method !== 'GET') {
+    return methodNotAllowed('GET, OPTIONS', origin, originAllowed);
+  }
+  const session = await getAdminSession(request, env);
+  if (!session) {
+    return apiError('UNAUTHORIZED', 401, origin, originAllowed, { 'WWW-Authenticate': 'Bearer' });
+  }
+  const pageResult = parseVisitorsPageParams(url.searchParams);
+  if (!pageResult.ok) return apiError('INVALID_QUERY', 400, origin, originAllowed);
+  const { page: requestedPage, pageSize } = pageResult.value;
+  const totals = await env.DB.prepare(
+    'SELECT COUNT(*) AS total, COALESCE(SUM(visits), 0) AS totalVisits FROM visitors',
+  ).first<{ total: number; totalVisits: number }>();
+  const total = Number(totals?.total ?? 0);
+  const totalVisits = Number(totals?.totalVisits ?? 0);
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(requestedPage, totalPages);
+  const result = await env.DB.prepare(
+    `SELECT fingerprint, visits, first_seen_at, last_seen_at, ip, country, region, city, colo, timezone, user_agent, last_path
+     FROM visitors ORDER BY last_seen_at DESC, fingerprint ASC LIMIT ? OFFSET ?`,
+  )
+    .bind(pageSize, (page - 1) * pageSize)
+    .all<VisitorRow>();
+  const visitors = (result.results ?? []).map((row) => ({
+    fingerprint: row.fingerprint,
+    visits: Number(row.visits),
+    firstSeenAt: row.first_seen_at,
+    lastSeenAt: row.last_seen_at,
+    ip: row.ip,
+    country: row.country,
+    region: row.region,
+    city: row.city,
+    colo: row.colo,
+    timezone: row.timezone,
+    userAgent: row.user_agent,
+    lastPath: row.last_path,
+  }));
+  return apiJson(
+    {
+      visitors,
+      pagination: { page, pageSize, total, totalPages },
+      totalVisits,
+      generatedAt: new Date().toISOString(),
+    },
     200,
     origin,
     originAllowed,
@@ -474,6 +1025,22 @@ async function handleApi(
       return handleHealth(request, env, origin, originAllowed);
     case '/api/v1/overview':
       return handleOverview(request, url, env, origin, originAllowed);
+    case '/api/v1/visit':
+      return handleVisit(request, env, origin, originAllowed);
+    case '/api/v1/site':
+      return handleSite(request, env, origin, originAllowed);
+    case '/api/v1/admin/login':
+      return handleAdminLogin(request, env, origin, originAllowed);
+    case '/api/v1/admin/logout':
+      return handleAdminLogout(request, env, origin, originAllowed);
+    case '/api/v1/admin/logs':
+      return handleAdminLogs(request, url, env, origin, originAllowed);
+    case '/api/v1/admin/stats':
+      return handleAdminStats(request, env, origin, originAllowed);
+    case '/api/v1/admin/visitors':
+      return handleAdminVisitors(request, url, env, origin, originAllowed);
+    case '/api/v1/admin/site':
+      return handleAdminSite(request, env, origin, originAllowed);
     case '/api/v1/tags':
       return handleTags(request, url, env, origin, originAllowed);
     case '/api/v1/views':

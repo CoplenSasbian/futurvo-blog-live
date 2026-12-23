@@ -12,10 +12,11 @@ const allowedOrigin = 'https://blog.example.com';
 
 let mf: Miniflare;
 let db: D1Database;
+let kv: KVNamespace;
 
 async function applyMigrations(): Promise<void> {
   const migrationsDir = path.join(workerDir, 'migrations');
-  const files = ['0001_views.sql', '0002_link_clicks.sql', '0003_tag_views.sql'];
+  const files = ['0001_views.sql', '0002_link_clicks.sql', '0003_tag_views.sql', '0004_admin_logs.sql', '0005_real_views.sql', '0006_visitors.sql'];
   for (const file of files) {
     const sql = await readFile(path.join(migrationsDir, file), 'utf8');
     await db.prepare(sql.trim()).run();
@@ -37,8 +38,10 @@ async function createMiniflare(): Promise<{ mf: Miniflare; db: D1Database }> {
     script,
     compatibilityDate: '2026-12-01',
     d1Databases: ['DB'],
+    kvNamespaces: ['SITE_KV'],
     bindings: {
       ALLOWED_ORIGINS: `https://blog.example.com,http://localhost:4321,http://127.0.0.1:4321`,
+      ADMIN_TOKEN: 'test-admin-token',
     },
   });
   const instance = new Miniflare(options);
@@ -67,6 +70,7 @@ beforeAll(async () => {
   const created = await createMiniflare();
   mf = created.mf;
   db = created.db;
+  kv = await mf.getKVNamespace('SITE_KV');
   await applyMigrations();
 });
 
@@ -78,6 +82,11 @@ beforeEach(async () => {
   await db.prepare('DELETE FROM views').run();
   await db.prepare('DELETE FROM link_clicks').run();
   await db.prepare('DELETE FROM tag_views').run();
+  await db.prepare('DELETE FROM admin_logs').run();
+  await db.prepare('DELETE FROM visitors').run();
+  await kv.delete('site:config');
+  const sessions = await kv.list({ prefix: 'admin:session:' });
+  for (const key of sessions.keys) await kv.delete(key.name);
 });
 
 describe('health', () => {
@@ -350,6 +359,318 @@ describe('tag views /api/v1/tags', () => {
   });
 });
 
+describe('site config (KV) and admin console APIs', () => {
+  const validSite = {
+    title: 'My Blog',
+    description: 'A test blog',
+    author: 'Author',
+    url: 'https://blog.example.com/',
+  };
+  const login = (password = 'test-admin-token', headers: Record<string, string> = {}) =>
+    request('/api/v1/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify({ password }),
+    });
+  const putSite = (site: unknown, token: string) =>
+    request('/api/v1/admin/site', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(site),
+    });
+  const getLogs = (token: string, query = '') =>
+    request(`/api/v1/admin/logs${query}`, { headers: { Authorization: `Bearer ${token}` } });
+
+  it('returns empty defaults before config is saved', async () => {
+    const res = await request('/api/v1/site');
+    expect(res.status).toBe(200);
+    expect((await jsonBody(res)).site).toEqual({ title: '', description: '', author: '', url: '' });
+
+    const wrongMethod = await request('/api/v1/site', { method: 'POST' });
+    expect(wrongMethod.status).toBe(405);
+    expect(wrongMethod.headers.get('Allow')).toBe('GET, OPTIONS');
+  });
+
+  it('logs in to obtain a session token and records login logs with IP and geo fields', async () => {
+    const failed = await login('wrong-password');
+    expect(failed.status).toBe(401);
+    expect((await jsonBody(failed)).error.code).toBe('UNAUTHORIZED');
+
+    const res = await login('test-admin-token', {
+      'CF-Connecting-IP': '203.0.113.9',
+      'User-Agent': 'TestAgent/1.0',
+    });
+    expect(res.status).toBe(200);
+    const body = await jsonBody(res);
+    expect(body.token).toMatch(/^[a-f0-9]{64}$/);
+    expect(typeof body.expiresAt).toBe('string');
+    expect(await kv.get(`admin:session:${body.token}`)).toContain(body.expiresAt);
+
+    const logsRes = await getLogs(body.token);
+    expect(logsRes.status).toBe(200);
+    const logsBody = await jsonBody(logsRes);
+    expect(logsBody.logs.length).toBeGreaterThanOrEqual(2);
+    const latest = logsBody.logs[0];
+    expect(latest.action).toBe('login');
+    expect(latest.ip).toBe('203.0.113.9');
+    expect(latest.userAgent).toBe('TestAgent/1.0');
+    expect(typeof latest.country).toBe('string');
+    expect(typeof latest.region).toBe('string');
+    expect(typeof latest.city).toBe('string');
+    expect(typeof latest.colo).toBe('string');
+    expect(typeof latest.timezone).toBe('string');
+    expect(latest.detail).toContain('授权令牌有效期至');
+    expect(JSON.stringify(logsBody)).not.toContain(body.token);
+    expect(logsBody.logs.some((entry: { action: string }) => entry.action === 'login_failed')).toBe(true);
+  });
+
+  it('protects admin operations with a valid session and rejects invalid payloads', async () => {
+    const noAuth = await request('/api/v1/admin/site', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(validSite),
+    });
+    expect(noAuth.status).toBe(401);
+    expect((await jsonBody(noAuth)).error.code).toBe('UNAUTHORIZED');
+
+    const rawToken = await putSite(validSite, 'test-admin-token');
+    expect(rawToken.status).toBe(401);
+    expect((await request('/api/v1/admin/logs')).status).toBe(401);
+
+    const token = (await jsonBody(await login())).token;
+    for (const bad of [
+      {},
+      { title: '', description: '', author: '', url: 'https://blog.example.com' },
+      { title: 'T', url: 'javascript:alert(1)' },
+      { title: 'T', description: 'x'.repeat(301), url: 'https://blog.example.com' },
+      { title: 'T', author: 'a'.repeat(61), url: 'https://blog.example.com' },
+      { title: 'T', url: 'https://blog.example.com/path?x=1' },
+    ]) {
+      const res = await putSite(bad, token);
+      expect(res.status).toBe(400);
+      expect((await jsonBody(res)).error.code).toBe('INVALID_SITE_CONFIG');
+    }
+
+    const wrongMethod = await request('/api/v1/admin/site', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(wrongMethod.status).toBe(405);
+    expect(wrongMethod.headers.get('Allow')).toBe('PUT, OPTIONS');
+    expect((await jsonBody(await request('/api/v1/site'))).site.title).toBe('');
+
+    for (const query of ['?page=0', '?page=abc', '?pageSize=0', '?pageSize=101', '?pageSize=abc']) {
+      const bad = await getLogs(token, query);
+      expect(bad.status).toBe(400);
+      expect((await jsonBody(bad)).error.code).toBe('INVALID_QUERY');
+    }
+  });
+
+  it('saves normalized site info to KV and appends site_update audit logs', async () => {
+    const token = (await jsonBody(await login())).token;
+    const saved = await putSite(validSite, token);
+    expect(saved.status).toBe(200);
+    const savedBody = await jsonBody(saved);
+    expect(savedBody.site).toEqual({
+      title: 'My Blog',
+      description: 'A test blog',
+      author: 'Author',
+      url: 'https://blog.example.com',
+    });
+    expect(typeof savedBody.savedAt).toBe('string');
+    expect(JSON.parse((await kv.get('site:config')) ?? 'null')).toEqual(savedBody.site);
+    expect((await jsonBody(await request('/api/v1/site'))).site).toEqual(savedBody.site);
+
+    const updated = await jsonBody(
+      await putSite({ title: '  New  ', description: ' ', author: '', url: 'https://example.org/sub/' }, token),
+    );
+    expect(updated.site).toEqual({
+      title: 'New',
+      description: '',
+      author: '',
+      url: 'https://example.org/sub',
+    });
+    expect((await jsonBody(await request('/api/v1/site'))).site.title).toBe('New');
+
+    const logs = await jsonBody(await getLogs(token, '?limit=10'));
+    const updates = logs.logs.filter((entry: { action: string }) => entry.action === 'site_update');
+    expect(updates.length).toBe(2);
+    expect(updates[0].detail).toBe('修改字段：title、description、author、url');
+    expect(typeof updates[0].ip).toBe('string');
+    expect(updates[0].action).toBe('site_update');
+  });
+
+  it('logs out, invalidates the session token and logs logout', async () => {
+    const token = (await jsonBody(await login())).token;
+    const logout = await request('/api/v1/admin/logout', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(logout.status).toBe(200);
+    expect((await jsonBody(logout)).ok).toBe(true);
+    expect(await kv.get(`admin:session:${token}`)).toBeNull();
+    expect((await getLogs(token)).status).toBe(401);
+
+    const again = await request('/api/v1/admin/logout', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(again.status).toBe(401);
+
+    const token2 = (await jsonBody(await login())).token;
+    const logs = await jsonBody(await getLogs(token2));
+    expect(logs.logs.some((entry: { action: string }) => entry.action === 'logout')).toBe(true);
+  });
+
+  it('rejects and removes expired sessions', async () => {
+    const fake = 'a'.repeat(64);
+    await kv.put(
+      `admin:session:${fake}`,
+      JSON.stringify({
+        createdAt: new Date(Date.now() - 2000).toISOString(),
+        expiresAt: new Date(Date.now() - 1000).toISOString(),
+      }),
+    );
+    const res = await putSite(validSite, fake);
+    expect(res.status).toBe(401);
+    expect((await jsonBody(res)).error.code).toBe('UNAUTHORIZED');
+    expect(await kv.get(`admin:session:${fake}`)).toBeNull();
+  });
+  it('lets admin read and set article and tag heat for fake data and logs stats_update', async () => {
+    const token = (await jsonBody(await login())).token;
+    const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+    const getStats = () => request('/api/v1/admin/stats', { headers: { Authorization: `Bearer ${token}` } });
+    const putStats = (body: unknown) =>
+      request('/api/v1/admin/stats', { method: 'PUT', headers: authHeaders, body: JSON.stringify(body) });
+
+    expect((await request('/api/v1/admin/stats')).status).toBe(401);
+    const initial = await jsonBody(await getStats());
+    expect(initial.views).toEqual({});
+    expect(initial.tags).toEqual({});
+
+    for (const nonObject of ['nope', []]) {
+      const res = await putStats(nonObject);
+      expect(res.status).toBe(400);
+      expect((await jsonBody(res)).error.code).toBe('INVALID_JSON');
+    }
+    for (const bad of [
+      { views: { Bad_Slug: 5 } },
+      { views: { good: -1 } },
+      { views: { good: 1.5 } },
+      { views: { good: '5' } },
+      { tags: { '': 1 } },
+      { tags: { ['x'.repeat(31)]: 1 } },
+      { tags: { ok: -2 } },
+    ]) {
+      const res = await putStats(bad);
+      expect(res.status).toBe(400);
+      expect((await jsonBody(res)).error.code).toBe('INVALID_STATS');
+    }
+
+    const saved = await jsonBody(
+      await putStats({ views: { welcome: 1200, 'deploy-guide': 800 }, tags: { 公告: 300, 教程: 150 } }),
+    );
+    expect(saved.views).toEqual({ welcome: 1200, 'deploy-guide': 800 });
+    expect(saved.tags).toEqual({ 公告: 300, 教程: 150 });
+    expect((await jsonBody(await getStats())).views).toEqual(saved.views);
+
+    const overview = await jsonBody(await request('/api/v1/overview?slugs=welcome,deploy-guide&hot=5&tags=5'));
+    expect(overview.views).toEqual({ welcome: 1200, 'deploy-guide': 800 });
+    expect(overview.hot).toEqual([
+      { slug: 'welcome', views: 1200 },
+      { slug: 'deploy-guide', views: 800 },
+    ]);
+    expect(overview.tags).toEqual([
+      { name: '公告', views: 300 },
+      { name: '教程', views: 150 },
+    ]);
+
+    const zeroed = await jsonBody(await putStats({ views: { welcome: 0 }, tags: { 教程: 0 } }));
+    expect(zeroed.views).toEqual({ 'deploy-guide': 800 });
+    expect(zeroed.tags).toEqual({ 公告: 300 });
+
+    const logs = await jsonBody(await getLogs(token));
+    const statLogs = logs.logs.filter((entry: { action: string }) => entry.action === 'stats_update');
+    expect(statLogs.length).toBe(2);
+    expect(statLogs[0].detail).toContain('文章热度：welcome=0');
+    expect(statLogs[1].detail).toContain('文章热度：welcome=1200');
+    expect(statLogs[1].detail).toContain('标签热度');
+  });
+
+  it('keeps real views separate from editable display views and increments both on each view', async () => {
+    const token = (await jsonBody(await login())).token;
+    const authHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+    const getStats = () => request('/api/v1/admin/stats', { headers: { Authorization: `Bearer ${token}` } });
+    const putStats = (body: unknown) =>
+      request('/api/v1/admin/stats', { method: 'PUT', headers: authHeaders, body: JSON.stringify(body) });
+    const postView = (slug: string, tags?: string[]) =>
+      request('/api/v1/views?hot=5&tags=5', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(tags ? { slug, tags } : { slug }),
+      });
+
+    for (let i = 0; i < 3; i += 1) await postView('welcome', ['公告']);
+    let stats = await jsonBody(await getStats());
+    expect(stats.views.welcome).toBe(3);
+    expect(stats.realViews.welcome).toBe(3);
+    expect(stats.tags['公告']).toBe(3);
+    expect(stats.realTags['公告']).toBe(3);
+
+    const saved = await jsonBody(await putStats({ views: { welcome: 1000 }, tags: { 公告: 500 } }));
+    expect(saved.views.welcome).toBe(1000);
+    expect(saved.realViews.welcome).toBe(3);
+    expect(saved.tags['公告']).toBe(500);
+    expect(saved.realTags['公告']).toBe(3);
+
+    const overview = await jsonBody(await request('/api/v1/overview?slugs=welcome&hot=5&tags=5'));
+    expect(overview.views.welcome).toBe(1000);
+    expect(overview.hot).toEqual([{ slug: 'welcome', views: 1000 }]);
+    expect(overview.tags).toEqual([{ name: '公告', views: 500 }]);
+
+    await postView('welcome', ['公告']);
+    stats = await jsonBody(await getStats());
+    expect(stats.views.welcome).toBe(1001);
+    expect(stats.realViews.welcome).toBe(4);
+    expect(stats.tags['公告']).toBe(501);
+    expect(stats.realTags['公告']).toBe(4);
+
+    const fresh = await jsonBody(await putStats({ views: { 'fresh-post': 50 }, tags: {} }));
+    expect(fresh.views['fresh-post']).toBe(50);
+    expect(fresh.realViews['fresh-post']).toBeUndefined();
+    await postView('fresh-post');
+    stats = await jsonBody(await getStats());
+    expect(stats.views['fresh-post']).toBe(51);
+    expect(stats.realViews['fresh-post']).toBe(1);
+  });
+
+  it('paginates admin logs with page/pageSize, total and totalPages', async () => {
+    const token = (await jsonBody(await login())).token; // login log
+    for (let i = 0; i < 24; i += 1) await login('wrong-password'); // +24 login_failed logs
+
+    const first = await jsonBody(await getLogs(token, '?page=1&pageSize=10'));
+    expect(first.logs).toHaveLength(10);
+    expect(first.pagination).toEqual({ page: 1, pageSize: 10, total: 25, totalPages: 3 });
+
+    const second = await jsonBody(await getLogs(token, '?page=2&pageSize=10'));
+    expect(second.logs).toHaveLength(10);
+    expect(second.pagination).toEqual({ page: 2, pageSize: 10, total: 25, totalPages: 3 });
+    const firstIds = new Set(first.logs.map((entry: { id: number }) => entry.id));
+    expect(second.logs.every((entry: { id: number }) => !firstIds.has(entry.id))).toBe(true);
+
+    const third = await jsonBody(await getLogs(token, '?page=3&pageSize=10'));
+    expect(third.logs).toHaveLength(5);
+    expect(third.pagination).toEqual({ page: 3, pageSize: 10, total: 25, totalPages: 3 });
+
+    const clamped = await jsonBody(await getLogs(token, '?page=99&pageSize=10'));
+    expect(clamped.pagination.page).toBe(3);
+    expect(clamped.logs).toHaveLength(5);
+
+    const defaultPage = await jsonBody(await getLogs(token));
+    expect(defaultPage.pagination).toEqual({ page: 1, pageSize: 20, total: 25, totalPages: 2 });
+    expect(defaultPage.logs).toHaveLength(20);
+  });
+});
+
 describe('CORS and routing', () => {
   it('handles allowed and disallowed origins and preflight', async () => {
     const preflight = await request('/api/v1/views', {
@@ -358,8 +679,8 @@ describe('CORS and routing', () => {
     });
     expect(preflight.status).toBe(204);
     expect(preflight.headers.get('Access-Control-Allow-Origin')).toBe(allowedOrigin);
-    expect(preflight.headers.get('Access-Control-Allow-Methods')).toBe('GET, POST, OPTIONS');
-    expect(preflight.headers.get('Access-Control-Allow-Headers')).toBe('Content-Type');
+    expect(preflight.headers.get('Access-Control-Allow-Methods')).toBe('GET, PUT, POST, OPTIONS');
+    expect(preflight.headers.get('Access-Control-Allow-Headers')).toBe('Content-Type, Authorization');
     expect(preflight.headers.get('Access-Control-Max-Age')).toBe('86400');
     expect(preflight.headers.get('Vary')).toContain('Origin');
 
@@ -520,6 +841,69 @@ describe('link clicks API', () => {
     });
     expect(blocked.status).toBe(403);
     expect((await jsonBody(blocked)).error.code).toBe('ORIGIN_NOT_ALLOWED');
+  });
+});
+
+describe('visitors /api/v1/visit and /api/v1/admin/visitors', () => {
+  const visit = (body: unknown, headers: Record<string, string> = {}) =>
+    request('/api/v1/visit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+    });
+
+  it('records unique visitors by fingerprint, visits, IP, geo fields and path', async () => {
+    const fp = 'a'.repeat(16);
+    const fp2 = 'b'.repeat(16);
+    let res = await visit(
+      { fingerprint: fp.toUpperCase(), path: '/page/welcome.html' },
+      { 'CF-Connecting-IP': '198.51.100.10', 'User-Agent': 'VisitorAgent/1.0' },
+    );
+    expect(res.status).toBe(200);
+    expect((await jsonBody(res)).ok).toBe(true);
+    await visit({ fingerprint: fp, path: '/archive.html' }, { 'CF-Connecting-IP': '198.51.100.11' });
+    await visit({ fingerprint: fp2, path: '/' });
+
+    for (const bad of [{}, { fingerprint: 'xyz' }, { fingerprint: fp, path: 'x'.repeat(201) }]) {
+      res = await visit(bad);
+      expect(res.status).toBe(400);
+      expect((await jsonBody(res)).error.code).toBe('INVALID_VISIT');
+    }
+
+    expect((await request('/api/v1/admin/visitors')).status).toBe(401);
+    const token = (await jsonBody(
+      await request('/api/v1/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: 'test-admin-token' }),
+      }),
+    )).token;
+    const getVisitors = (query = '') =>
+      request(`/api/v1/admin/visitors${query}`, { headers: { Authorization: `Bearer ${token}` } });
+
+    const all = await jsonBody(await getVisitors());
+    expect(all.pagination).toEqual({ page: 1, pageSize: 20, total: 2, totalPages: 1 });
+    expect(all.totalVisits).toBe(3);
+    expect(all.visitors).toHaveLength(2);
+    expect(all.visitors[0].fingerprint).toBe(fp2);
+    const tracked = all.visitors.find((entry: { fingerprint: string }) => entry.fingerprint === fp);
+    expect(tracked.visits).toBe(2);
+    expect(tracked.ip).toBe('198.51.100.11');
+    expect(tracked.lastPath).toBe('/archive.html');
+    expect(typeof tracked.country).toBe('string');
+    expect(typeof tracked.region).toBe('string');
+    expect(typeof tracked.city).toBe('string');
+    expect(typeof tracked.timezone).toBe('string');
+
+    const page1 = await jsonBody(await getVisitors('?page=1&pageSize=1'));
+    expect(page1.pagination).toEqual({ page: 1, pageSize: 1, total: 2, totalPages: 2 });
+    expect(page1.visitors).toHaveLength(1);
+    const page2 = await jsonBody(await getVisitors('?page=2&pageSize=1'));
+    expect(page2.visitors[0].fingerprint).not.toBe(page1.visitors[0].fingerprint);
+
+    const badPage = await getVisitors('?page=0');
+    expect(badPage.status).toBe(400);
+    expect((await jsonBody(badPage)).error.code).toBe('INVALID_QUERY');
   });
 });
 

@@ -101,6 +101,45 @@ export function parseTagsInput(value: unknown): TagsInputResult {
   return { ok: true, tags: [...seen] };
 }
 
+export function parseLoginInput(value: unknown): { ok: true; password: string } | { ok: false } {
+  if (!isPlainObject(value)) return { ok: false };
+  if (typeof value.password !== 'string') return { ok: false };
+  const password = value.password.trim();
+  if (password.length < 1 || password.length > 512) return { ok: false };
+  return { ok: true, password };
+}
+
+export interface AdminLogPageParams {
+  page: number;
+  pageSize: number;
+}
+
+export type AdminLogPageResult =
+  | { ok: true; value: AdminLogPageParams }
+  | { ok: false; code: 'INVALID_QUERY' };
+
+export function parseAdminLogPageParams(params: URLSearchParams): AdminLogPageResult {
+  const rawPage = params.get('page');
+  const rawPageSize = params.get('pageSize');
+  let page = 1;
+  let pageSize = 20;
+  if (rawPage !== null) {
+    if (!/^\d+$/.test(rawPage)) return { ok: false, code: 'INVALID_QUERY' };
+    page = Number(rawPage);
+    if (!Number.isInteger(page) || page < 1 || page > 1_000_000) {
+      return { ok: false, code: 'INVALID_QUERY' };
+    }
+  }
+  if (rawPageSize !== null) {
+    if (!/^\d+$/.test(rawPageSize)) return { ok: false, code: 'INVALID_QUERY' };
+    pageSize = Number(rawPageSize);
+    if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100) {
+      return { ok: false, code: 'INVALID_QUERY' };
+    }
+  }
+  return { ok: true, value: { page, pageSize } };
+}
+
 export type NormalizedUrlResult =
   | { ok: true; url: string }
   | { ok: false };
@@ -157,6 +196,80 @@ export function validateLinkConfig(input: unknown): LinkConfigResult {
   return { ok: true, config };
 }
 
+export interface AdminStatsInput {
+  views: Array<{ slug: string; views: number }>;
+  tags: Array<{ name: string; views: number }>;
+}
+
+const ADMIN_STATS_MAX_ENTRIES = 500;
+const ADMIN_STATS_MAX_VIEWS = 1_000_000_000;
+
+export function validateAdminStatsInput(
+  value: unknown,
+): { ok: true; stats: AdminStatsInput } | { ok: false } {
+  if (!isPlainObject(value)) return { ok: false };
+  const viewsRaw = value.views === undefined ? {} : value.views;
+  const tagsRaw = value.tags === undefined ? {} : value.tags;
+  if (!isPlainObject(viewsRaw) || !isPlainObject(tagsRaw)) return { ok: false };
+  const viewEntries = Object.entries(viewsRaw);
+  const tagEntries = Object.entries(tagsRaw);
+  if (viewEntries.length > ADMIN_STATS_MAX_ENTRIES || tagEntries.length > ADMIN_STATS_MAX_ENTRIES) {
+    return { ok: false };
+  }
+  const views: Array<{ slug: string; views: number }> = [];
+  for (const [slug, count] of viewEntries) {
+    if (!isValidSlug(slug)) return { ok: false };
+    if (
+      typeof count !== 'number' ||
+      !Number.isInteger(count) ||
+      count < 0 ||
+      count > ADMIN_STATS_MAX_VIEWS
+    ) {
+      return { ok: false };
+    }
+    views.push({ slug, views: count });
+  }
+  const tagMap = new Map<string, number>();
+  for (const [rawName, count] of tagEntries) {
+    const name = rawName.trim();
+    if (name.length < 1 || name.length > 30 || hasControlChars(rawName)) return { ok: false };
+    if (
+      typeof count !== 'number' ||
+      !Number.isInteger(count) ||
+      count < 0 ||
+      count > ADMIN_STATS_MAX_VIEWS
+    ) {
+      return { ok: false };
+    }
+    tagMap.set(name, count);
+  }
+  return {
+    ok: true,
+    stats: {
+      views,
+      tags: [...tagMap.entries()].map(([name, count]) => ({ name, views: count })),
+    },
+  };
+}
+
+export function parseVisitorsPageParams(params: URLSearchParams): AdminLogPageResult {
+  return parseAdminLogPageParams(params);
+}
+
+export interface VisitInput {
+  fingerprint: string;
+  path: string;
+}
+
+export function validateVisitInput(value: unknown): { ok: true; value: VisitInput } | { ok: false } {
+  if (!isPlainObject(value)) return { ok: false };
+  const fingerprint = typeof value.fingerprint === 'string' ? value.fingerprint.trim().toLowerCase() : '';
+  if (!/^[a-f0-9]{16,64}$/.test(fingerprint)) return { ok: false };
+  const rawPath = value.path === undefined ? '' : value.path;
+  if (typeof rawPath !== 'string' || rawPath.length > 200 || hasControlChars(rawPath)) return { ok: false };
+  return { ok: true, value: { fingerprint, path: rawPath.trim() } };
+}
+
 export function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -164,4 +277,64 @@ export function escapeHtml(value: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+export interface SiteInfo {
+  title: string;
+  description: string;
+  author: string;
+  url: string;
+}
+
+export const EMPTY_SITE_INFO: SiteInfo = { title: '', description: '', author: '', url: '' };
+
+export function normalizeSiteUrl(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const raw = value.trim();
+  if (raw.length === 0 || raw.length > 2048) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+  if (parsed.username || parsed.password || parsed.search || parsed.hash) return null;
+  let href = parsed.href;
+  if (href.endsWith('/')) href = href.slice(0, -1);
+  return href;
+}
+
+export function parseStoredSiteInfo(raw: string | null): SiteInfo {
+  if (!raw) return { ...EMPTY_SITE_INFO };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { ...EMPTY_SITE_INFO };
+  }
+  if (!isPlainObject(parsed)) return { ...EMPTY_SITE_INFO };
+  return {
+    title: typeof parsed.title === 'string' ? parsed.title : '',
+    description: typeof parsed.description === 'string' ? parsed.description : '',
+    author: typeof parsed.author === 'string' ? parsed.author : '',
+    url: typeof parsed.url === 'string' ? parsed.url : '',
+  };
+}
+
+export type SiteInfoInputResult =
+  | { ok: true; site: SiteInfo }
+  | { ok: false };
+
+export function validateSiteInfoInput(value: unknown): SiteInfoInputResult {
+  if (!isPlainObject(value)) return { ok: false };
+  const title = typeof value.title === 'string' ? value.title.trim() : '';
+  const description = typeof value.description === 'string' ? value.description.trim() : '';
+  const author = typeof value.author === 'string' ? value.author.trim() : '';
+  const url = normalizeSiteUrl(value.url);
+  if (title.length < 1 || title.length > 120) return { ok: false };
+  if (description.length > 300) return { ok: false };
+  if (author.length > 60) return { ok: false };
+  if (!url) return { ok: false };
+  return { ok: true, site: { title, description, author, url } };
 }
