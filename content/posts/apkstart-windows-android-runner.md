@@ -58,7 +58,7 @@ ApkStart 是一个面向 Windows 的 Android 应用运行器。项目使用 Andr
 
 从 F-Droid 官方站点下载 `F-Droid.apk`（12,774,751 字节），在 ApkStart 中点击“安装 APK”并选择该文件。安装完成后，应用列表出现 F-Droid v2.0.3，并生成桌面入口。
 
-![ApkStart 中已安装 F-Droid](/images/apkstart-windows-android-runner/fdroid-installed.png)
+![ApkStart 中已安装 F-Droid](/images/apkstart-windows-android-runner/fdroid-installed.webp)
 
 *图 1：安装 F-Droid 后的 ApkStart 应用列表。*
 
