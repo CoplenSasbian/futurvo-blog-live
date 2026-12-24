@@ -1,16 +1,17 @@
 ---
 title: Argus 使用指南：下载、安装与进程管理
 date: 2026-12-24T00:00:00+08:00
-summary: Argus 是面向 Windows 10/11 的开源任务管理器，提供进程管理、性能查看和历史记录等功能。本文按官方文档说明如何选择安装包、完成首次设置并使用常见页面。
+summary: Argus 是面向 Windows 10/11 的开源任务管理器，提供进程管理、性能查看、历史记录和网络连接等功能。本文按官方文档说明安装包选择、首次设置与常用页面，并附上 v0.9.2 的实机体验结果。
 tags:
   - Windows
   - 工具
   - Argus
   - 任务管理器
 draft: true
+cover: /images/argus-windows-task-manager/cover.svg
 ---
 
-电脑卡顿时，想找出占用资源的进程；平时也想查看更细的硬件读数。Windows 自带任务管理器对多数人已经够用，Argus 则提供了另一套进程与性能界面。下面按官方文档介绍下载、安装和基础操作；没有把项目方的速度对比数字当作本文实测。
+电脑卡顿时，想找出占用资源的进程；平时也想查看更细的硬件读数。Windows 自带任务管理器对多数人已经够用，Argus 则提供了另一套进程与性能界面。本文按官方文档介绍下载、安装和基础操作，并在文末记录 v0.9.2 在 Windows 11 上的实际体验。
 
 本文核对日期：2026 年 12 月 24 日。GitHub 最新稳定版为 **v0.9.2**（发布于 2026 年 12 月 22 日，按北京时间），下载前请再查看 [Releases](https://github.com/Ray-lea/Argus/releases) 是否已有更新。
 
@@ -71,8 +72,40 @@ CPU 温度需要启用“设置 → 权限 → 内核传感器”，并依赖特
 - **历史与日志存放在本机**：官方隐私说明称设置、历史记录和诊断日志保存在本地，不含使用行为遥测、广告追踪或自动崩溃上报；自动更新、驱动下载等功能仍会访问外部服务。详见[隐私政策](https://github.com/Ray-lea/Argus/blob/main/PRIVACY.md)及项目说明。
 - **卸载前考虑数据**：安装版可从 Windows 应用列表卸载，并选择是否删除应用数据；免安装版若启用了特权服务、自启动或任务管理器替换，应先用 Argus 的“清理系统组件”流程处理，不要直接删程序文件。
 
+## 实测环境与结果
+
+测试环境：Windows 11 家庭版（Build 26300）、Intel Core i9-12900H、Intel Iris Xe Graphics、16 GB 内存；Argus v0.9.2 x64 安装版，未开启特权服务、内核传感器或任务管理器替换。
+
+### 安装与首次启动
+
+从 GitHub Releases 下载的 `Argus_0.9.2_x64-setup.exe` 大小为 15,999,320 字节，SHA-256 与 Release 的 `SHA256SUMS.txt` 一致。静默安装返回 0，安装目录为 `C:\Program Files\Argus`，安装后首次启动进入欢迎引导。
+
+### 进程与性能
+
+在“进程”页搜索 `Argus` 能定位到自身进程；搜索 `notepad` 后选中记事本，点击“结束进程”并在确认框确认，进程列表随即显示“已结束 记事本”，系统进程列表中也已不存在该 PID。
+
+![Argus 进程页：搜索 notepad 并结束测试进程](/images/argus-windows-task-manager/process-ended.png)
+
+*图 1：结束测试用记事本进程后的进程页。*
+
+“性能”页能读取 CPU 利用率、频率、功耗、内存、磁盘、网络和 GPU 读数。CPU 详情页显示处理器型号、指令集、缓存、空闲状态和功耗曲线；本机未开启内核传感器，因此温度项显示“未开启”，而不是读取失败。
+
+![Argus CPU 性能概览](/images/argus-windows-task-manager/cpu-performance.png)
+
+*图 2：CPU 性能概览与温度提示。*
+
+![Argus CPU 详情页](/images/argus-windows-task-manager/cpu-details.png)
+
+*图 3：CPU 详情页中的处理器信息与功耗曲线。*
+
+“历史”页在启动后很快出现实时曲线；“连接”页列出 TCP/UDP 监听与连接，并可按进程查看；“分布”视图用矩形面积展示各程序的 CPU 或内存占用。
+
+### 本次未验证的内容
+
+没有安装 PawnIO 内核传感器，因此未验证 CPU 温度、每核温度、电压与功耗限制；没有开启特权服务，因此未验证需要管理员权限的进程操作、网络用量历史等；也没有做冷启动、切页耗时或与系统任务管理器的性能对比。项目方 README 中的速度数字属于作者口径，本文不将其当作实测结果。
+
 ## 结论
 
 如果 Windows 自带任务管理器已经满足需求，没有必要为了换界面而迁移。需要更细的进程视图、性能曲线或本机历史记录时，可以从安装版开始试用，并把可选驱动和系统任务管理器替换留到确有需要时再决定。
 
-本文基于项目方截至核对日期公开的 [README](https://github.com/Ray-lea/Argus)、[快速入门](https://github.com/Ray-lea/Argus/blob/main/docs/start/quick-start.md)、[安装说明](https://github.com/Ray-lea/Argus/blob/main/docs/start/install.md)及 [v0.9.2 Release](https://github.com/Ray-lea/Argus/releases/tag/v0.9.2)整理；未包含本机实测数据。
+本文基于项目方截至核对日期公开的 [README](https://github.com/Ray-lea/Argus)、[快速入门](https://github.com/Ray-lea/Argus/blob/main/docs/start/quick-start.md)、[安装说明](https://github.com/Ray-lea/Argus/blob/main/docs/start/install.md)及 [v0.9.2 Release](https://github.com/Ray-lea/Argus/releases/tag/v0.9.2)整理；实测部分为本文在测试环境中的实际操作记录。
