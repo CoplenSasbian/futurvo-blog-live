@@ -284,6 +284,7 @@ describe('static build output', () => {
       tags: ['工具', '公告'],
       cover: null,
       pinned: false,
+      draft: false,
     });
     const pinned = manifest.posts.find((post: { slug: string }) => post.slug === 'pinned-old');
     expect(pinned.cover).toBe('/images/cover.svg');
