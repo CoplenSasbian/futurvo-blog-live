@@ -1,1 +1,1 @@
-原创内容由 Markdown 编写并持续更新 · [RSS 订阅](/rss.xml) · [关于蜉蝣](/about.html)
+@futurvo 原创内容持续更新 · [RSS 订阅](/rss.xml) · [关于蜉蝣](/about.html)
