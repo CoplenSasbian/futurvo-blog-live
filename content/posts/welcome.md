@@ -1,10 +1,10 @@
 ---
 title: "欢迎来到蜉蝣"
-date: 2026-12-23T09:00:00+08:00
+date: 2026-12-01T09:00:00+08:00
 summary: "蜉蝣是一个用 Markdown 写、用 Astro 生成的个人博客。这篇说明现在能用的功能。"
 tags: ["公告", "使用指南"]
 cover: "/images/welcome/cover.svg"
-pinned: true
+pinned: false
 ---
 
 「蜉蝣」是一个个人博客，名字取自朝生暮死。这里记技术、记项目，也记一些想留下的短想法。文章在本地用 Markdown 写，由 Astro 生成静态页面。没有弹窗，不需要登录，也没有加载动画。

@@ -1,6 +1,6 @@
 ---
 title: 解锁 GeForce RTX 20/30/40 被限制的 FP16/BF16/TF32 Tensor 算力：gpu-unlock 安装、验证与回退
-date: 2026-12-24T00:00:00+08:00
+date: 2026-12-24T16:00:00+08:00
 summary: gpu-unlock 是在 Linux 启动早期解锁 GeForce RTX 20/30/40 系列 FP16、BF16、TF32 Tensor 吞吐的内核模块。本文介绍支持范围、原理、安装与验证步骤、卸载回退和风险；实测数据待独显 Linux 环境补充。
 tags:
   - AI

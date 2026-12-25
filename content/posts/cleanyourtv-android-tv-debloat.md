@@ -1,6 +1,6 @@
 ---
 title: 不 root 清理 Android TV / Google TV 广告与预装推荐并更换桌面：CleanYourTV 的 ADB 停用、安装与恢复流程
-date: 2026-12-24T00:00:00+08:00
+date: 2026-12-24T18:00:00+08:00
 summary: CleanYourTV 通过 Wi-Fi ADB 停用 Android TV / Google TV 上的广告、跟踪和预装冗余，并安装类 Apple TV 风格的桌面，支持恢复。本文介绍适用设备、原理、准备步骤、使用与恢复流程；真机实测待有电视或盒子后补充。
 tags:
   - Android TV

@@ -1,6 +1,6 @@
 ---
 title: 让 AI 代理操作隔离的 Ubuntu 桌面：NVIDIA NOCA 安装、首个任务与审批边界
-date: 2026-12-24T00:00:00+08:00
+date: 2026-12-24T22:00:00+08:00
 summary: NVIDIA NOCA 是开源的 computer-use agent 与 CLI，可在隔离目标机上操作桌面、浏览器和终端。本文介绍它的架构、Windows 上需要准备的 WSL2、Docker、OpenShell 与独立 Ubuntu 桌面、模型 API 配置和首次任务流程；实测待环境补齐。
 tags:
   - AI

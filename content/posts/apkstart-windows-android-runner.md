@@ -1,6 +1,6 @@
 ---
 title: 在 Windows 上以独立窗口运行 Android 应用：ApkStart 下载部署、APK 安装与实测
-date: 2026-12-24T00:00:00+08:00
+date: 2026-12-26T01:20:00+08:00
 summary: 在 Windows 10/11 x64 上以独立窗口运行 Android APK：介绍 ApkStart v0.6.7 的安装包选择、首次运行时下载与虚拟化/磁盘前提、APK 安装和独立窗口启动；记录轻量便携版实测（运行时下载 1,433,704,460 字节、F-Droid v2.0.3、Android 14/API34、启动日志约 7.3 秒）、C 盘空间不足后迁移数据目录到 D:\ApkStartData 的处理，以及未测的 ARM、DRM、文件互通等边界。
 tags:
   - Windows

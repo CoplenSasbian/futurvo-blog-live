@@ -1,6 +1,6 @@
 ---
 title: 在个人电脑上运行本地大模型：Strata 安装、模型选择与工具接入
-date: 2026-12-24T00:00:00+08:00
+date: 2026-12-24T20:00:00+08:00
 summary: "在 Windows、Linux 或 macOS 个人电脑上安装运行 Strata 本地大模型引擎：桌面安装包与命令行脚本、首次引擎下载、按显存和内存选择模型与量化、用 strata launch 启动监控、strata connect 接入工具，以及 OpenAI/Anthropic 兼容 API。资料核对至 v0.2.41（2026-12-23 发布）；未在独显机器实测，速度与占用数据待补。"
 tags:
   - AI

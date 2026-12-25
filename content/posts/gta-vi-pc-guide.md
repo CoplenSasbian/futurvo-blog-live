@@ -1,6 +1,6 @@
 ---
 title: "在 PC 上运行 GTA VI：准备游戏资源与选择启动器"
-date: 2026-12-23T16:30:00+08:00
+date: 2026-12-26T01:10:00+08:00
 summary: "介绍 Xbox 版游戏资源的准备方法，并对比 VODKA 和 larp-neo 两种 PC 启动方案，附第三方中文图形启动器。"
 tags: ["游戏", "教程", "GTA", "VODKA", "larp-neo"]
 cover: "/images/gta-vi-pc-guide/cover.jpg"
