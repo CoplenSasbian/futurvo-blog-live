@@ -1,7 +1,7 @@
 ---
 title: "减少编码 Agent 的终端输出 token：RTK 安装、命令代理与节省验证"
 date: 2026-12-26T02:20:00+08:00
-summary: "RTK 是给编码 Agent 用的命令行代理，过滤终端输出以减少读进上下文的 token。本文介绍 Windows 安装、接入 Agent 与 rtk gain 的读法，并实测 v1.4.0 CLI。"
+summary: "RTK 是给编码 Agent 用的命令行代理，过滤终端输出以减少读进上下文的 token。本文介绍 Windows 安装、接入 Agent 与 rtk gain 的读法，并实测版本、git status、read 和 Windows 下 ls/grep 失败。"
 tags: ["RTK", "CLI", "AI 编程", "token 压缩", "Rust", "Windows"]
 cover: "/images/rtk-cli-token-compression/cover.svg"
 ---
@@ -46,6 +46,7 @@ rtk gain
 - `rtk gain` 初始显示 `No tracking data yet.`，并提示未安装 hook。
 - `rtk ls D:\blog-depoy\选题素材` 失败：`Failed to resolve 'ls' via PATH` / `Binary 'ls' not found on PATH`。Windows 没有 Unix `ls`，这个代理命令不能直接照搬。
 - `rtk git status` 在 live 仓库成功，输出两行未跟踪文件；随后 `rtk gain` 显示 Total commands 1、Input tokens 80、Output tokens 31、Tokens saved 49（**61.3%**）、exec time 133ms。这是单条命令的冒烟测试，不是对官方 60–90% 的复现。
+- `rtk read` 读取一篇 Markdown 文章成功，能正常输出正文；`rtk grep` 在 Windows 上失败：`Failed to resolve 'grep' via PATH` / `Binary 'grep' not found on PATH`。它依赖系统里的 grep，Windows 默认没有。
 
 ## 接入 Agent
 

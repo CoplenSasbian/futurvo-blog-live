@@ -1,7 +1,7 @@
 ---
 title: "Mister Download Manager 能否替代 IDM 或 Motrix：纯 Rust 下载管理器的安装、浏览器接管与回退"
 date: 2026-12-26T02:40:00+08:00
-summary: "Mister Download Manager 是纯 Rust 编写的免费开源下载管理器，支持多连接、续传、队列与浏览器接管。本文说明 v0.6.1 安装版与便携版怎么选，并记录便携版的启动内存和主界面。"
+summary: "Mister Download Manager 是纯 Rust 编写的免费开源下载管理器，支持多连接、续传、队列与浏览器接管。本文说明安装版与便携版怎么选，并实测启动内存、主界面和一次实际下载。"
 tags: ["下载工具", "Mister Download Manager", "Rust", "Windows", "开源软件"]
 cover: /images/misterdownloadmanager-rust-download-manager/cover.svg
 ---
@@ -39,11 +39,16 @@ Mister Download Manager（官方缩写 MDM）是一款免费、开源的桌面�
 
 - **内存**：启动后主进程约 **134.1 MB** 工作集，辅助进程约 15.4 MB，合计约 **149.5 MB**。
 - **界面**：深色主窗口，左侧是分类（压缩包、文档、音乐、程序、视频、种子、未完成、已完成、队列），顶部工具栏有添加 URL、添加种子、续传、停止、删除、选项、计划任务、启动队列、停止队列、预览，空状态提示“尚无下载任务”。
-- **实测范围**：只验证了便携版能启动、内存和主界面；没有实际下载文件，多连接速度、续传和浏览器接管均未实机验证。
+- **实际下载**：在便携版里添加一个 GitHub Release 的 RTK zip 地址，MDM 识别为 7.06 MB，点“开始下载”后状态变为“已完成”，并弹出“下载完成”通知。落盘文件 7,400,178 字节，SHA-256 与官方清单一致。
+- **实测范围**：验证了便携版启动、内存、主界面和一次实际下载；多连接速度、暂停/续传、队列和浏览器接管没有逐项测试。
 
 ![Mister Download Manager 主界面](/images/misterdownloadmanager-rust-download-manager/main.png)
 
 *图：首次启动后的主界面，尚未添加下载任务。*
+
+![MDM 实际下载 RTK zip 完成](/images/misterdownloadmanager-rust-download-manager/download-complete.png)
+
+*图：实际下载 7.06 MB 的 RTK zip，状态显示“已完成”。*
 
 ## 直接下载、队列与续传
 

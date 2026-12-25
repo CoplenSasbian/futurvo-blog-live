@@ -1,7 +1,7 @@
 ---
 title: "Rust/GPUI 的 Arke 能否替代 Windows 资源管理器：下载、使用与回退"
 date: 2026-12-26T03:00:00+08:00
-summary: "Arke 是用 Rust 编写的 Windows 文件管理器，想替代系统资源管理器。本文介绍 v0.15.0 安装版与便携版怎么选，以及标签页、双栏、搜索、预览、压缩包和文件操作，并附便携版实测。"
+summary: "Arke 是用 Rust 编写的 Windows 文件管理器，想替代系统资源管理器。本文实测便携版启动、内存、Quick Look 预览、标签页、搜索和双栏，并介绍压缩包与文件操作。"
 tags: ["Windows", "文件管理器", "Arke", "Rust", "GPUI"]
 cover: "/images/arke-windows-file-manager/cover.svg"
 ---
@@ -49,25 +49,37 @@ Arke 是 Koimsurai 维护的开源 Windows 文件管理器，用 Rust 和 GPUI �
 
 *图：打开图片目录后的列表视图，显示修改日期、类型和大小。*
 
-本次只实测了便携版的启动、内存、欢迎页和目录切换；下文的文件操作与界面功能依据官方文档，本次未实机验证。
+本次还实测了 Quick Look 预览、Ctrl+T 新标签页、Ctrl+F 搜索和拆分双栏；文件复制/移动、压缩包和批量重命名没有逐项测试，下文相关说明依据官方文档。
 
 ## 标签页与双栏
 
-按 Ctrl+T 打开“前往文件夹”输入框，其中列出最近位置、已知位置和已打开的标签页；输入路径或选择一项后按 Enter，会在新标签页打开，若该位置已经打开则直接切过去。Ctrl+N 新建窗口，Ctrl+W 或 Ctrl+F4 关闭当前标签页，Ctrl+Shift+T 重新打开刚关闭的标签页并保留前进/后退历史，Ctrl+Tab 切换到下一个标签页。标签页可以固定、命名，拖出后成为独立窗口，也可以把文件直接拖到标签页上复制或移动进它的文件夹。
+实测按 Ctrl+T 会打开“前往文件夹”输入框，列出最近位置、常用位置和已打开的标签页；输入路径后按 Enter 会在新标签页打开。本次从 `shots` 标签页新开了 `images` 标签页，两个标签页可以独立切换。Ctrl+N 新建窗口，Ctrl+W 或 Ctrl+F4 关闭当前标签页，Ctrl+Shift+T 重新打开刚关闭的标签页并保留前进/后退历史，Ctrl+Tab 切换到下一个标签页。标签页可以固定、命名，拖出后成为独立窗口，也可以把文件直接拖到标签页上复制或移动进它的文件夹。
 
 默认是单窗口模式：从其他程序请求打开的文件夹、Win+E 以及再次启动 Arke，都会在最近使用的窗口新增标签页；按住 Shift 点击任务栏的 Arke 按钮会开新窗口。
 
-拆分视图让一个标签页并排显示两个文件夹，共用一个预览区，每个窗格有自己的路径栏、视图按钮和筛选。把文件夹拖到拆分按钮上，或在 Ctrl+T 输入框中按 Shift+Enter，可以在当前标签页旁打开该文件夹。Ctrl+Shift+S 开启或关闭同步浏览，Ctrl+Shift+D 比较两个文件夹的内容，Alt+C 把所选项目复制到另一个窗格，Alt+M 移动到另一个窗格。
+实测点“拆分为两个窗格”后，一个标签页会并排显示两个文件夹，每个窗格有自己的路径栏、视图按钮和筛选。本次左窗格保留 `images` 列表，右窗格独立导航到 `04-argus\shots` 并显示图片缩略图，两边互不影响。
+
+![Arke 双栏：左侧 images 列表，右侧 shots 缩略图](/images/arke-windows-file-manager/dual-pane.png)
+
+*图：拆分双栏后，左右窗格可以独立导航。*把文件夹拖到拆分按钮上，或在 Ctrl+T 输入框中按 Shift+Enter，可以在当前标签页旁打开该文件夹。Ctrl+Shift+S 开启或关闭同步浏览，Ctrl+Shift+D 比较两个文件夹的内容，Alt+C 把所选项目复制到另一个窗格，Alt+M 移动到另一个窗格。
 
 ## 搜索
 
-Ctrl+F 筛选当前文件夹，Ctrl+Shift+F 搜索当前文件夹及其全部子文件夹，Ctrl+K 搜索整台电脑。输入时文件名会边打边筛，可在面板中选择范围，也可用 `type:image;video` 按类型、`ext:pdf;docx` 按扩展名、`size:>10mb` 按大小、`dm:today` 按修改日期筛选。`content:"due date"` 搜索当前文件夹及子文件夹里 PDF 与 Office 文档的内容。
+实测按 Ctrl+F 会打开搜索面板，可选当前文件夹、含子文件夹、整台电脑，也有类型、大小、修改日期筛选和“搜索文件内容”开关。本次在 `images` 当前文件夹输入 `argus`，20 个项目里匹配到 1 个 `argus-windows-task-manager` 文件夹。
+
+![Arke 当前文件夹搜索 argus](/images/arke-windows-file-manager/search.png)
+
+*图：Ctrl+F 搜索当前文件夹，输入时即时筛选。*输入时文件名会边打边筛，可在面板中选择范围，也可用 `type:image;video` 按类型、`ext:pdf;docx` 按扩展名、`size:>10mb` 按大小、`dm:today` 按修改日期筛选。`content:"due date"` 搜索当前文件夹及子文件夹里 PDF 与 Office 文档的内容。
 
 整机搜索依赖本地磁盘的文件名索引，只匹配名称，不搜索内容；目前子文件夹和整机搜索的结果只以详细信息列表显示，不提供图标或照片视图。它默认排除 AppData、ProgramData 下的临时文件、缓存、浏览器配置和 Windows 自己的存储，网络驱动器通常自动加入。未开启 Settings › Search › Live updates 时，Arke 关闭期间新增或改名的文件可能暂时搜不到；开启会安装一个需管理员批准的 Windows 服务，读取 NTFS 更改日志，让索引在启动时就是最新的。
 
 ## 预览与压缩包
 
-可调整的预览窗格随文件夹一起显示文件内容；选中文件按空格则弹出 Quick Look 快速预览，再按空格或 Esc 关闭。预览支持图片（含 SVG）、相机 RAW、PDF、Word、Excel、PowerPoint、带语法高亮的文本和代码、Markdown、压缩包、`.gz` 文件和文件夹；Quick Look 还能播放视频和音频，视频中按 K 播放或暂停、左右方向键前后跳 5 秒。预览不会下载仅保存在云端的文件，也不运行网页式预览。
+实测选中 `01-main.png` 后按空格，会弹出 Quick Look 预览：显示图片、文件大小 314 KB、尺寸 1754×1192、修改时间，底部显示 1/16，可用方向键切换上一张/下一张，Esc 关闭。
+
+![Arke Quick Look 预览图片](/images/arke-windows-file-manager/preview.png)
+
+*图：选中图片按空格，Quick Look 直接预览，不需要打开图片查看器。*预览支持图片（含 SVG）、相机 RAW、PDF、Word、Excel、PowerPoint、带语法高亮的文本和代码、Markdown、压缩包、`.gz` 文件和文件夹；Quick Look 还能播放视频和音频，视频中按 K 播放或暂停、左右方向键前后跳 5 秒。预览不会下载仅保存在云端的文件，也不运行网页式预览。
 
 zip、7z、tar（含 gz、xz、bz2、zst）和 RAR 可以直接当文件夹浏览、预览和提取，压缩输出 zip；zip 还支持在包内粘贴、重命名、删除，写入时先在新 zip 中完成再替换。RAR 以及 xz、bzip2、zstd 的 tar 依赖 Windows 11 内置的 libarchive，官方称 23H2 及之后版本可以全部读取。
 
