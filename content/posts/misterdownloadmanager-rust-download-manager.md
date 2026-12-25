@@ -1,14 +1,14 @@
 ---
 title: "Mister Download Manager 能否替代 IDM 或 Motrix：纯 Rust 下载管理器 v0.6.1 的安装、浏览器接管与回退"
-date: 2026-12-25T19:00:00+08:00
-summary: "Mister Download Manager 是从零用纯 Rust 编写的 GPL-3.0 开源下载管理器，官方 README 以 IDM 为对照。本文按官方 v0.6.1 资料梳理 Windows 下载与 SHA-256 校验、安装、首次运行、浏览器接管、多连接下载、续传、队列与扩展，并列出未实测项和回退方式。"
+date: 2026-12-26T02:40:00+08:00
+summary: "Mister Download Manager 是从零用纯 Rust 编写的 GPL-3.0 开源下载管理器，官方 README 以 IDM 为对照。本文按 v0.6.1 资料梳理下载校验、安装、浏览器接管、多连接下载、续传、队列与扩展，并实测便携版启动、内存和主界面。"
 tags: ["下载工具", "Mister Download Manager", "Rust", "Windows", "开源软件"]
 cover: /images/misterdownloadmanager-rust-download-manager/cover.svg
 ---
 
 读完本文，你可以判断 Mister Download Manager（官方缩写 MDM）是否适合接替你正在用的 IDM、Motrix 一类下载管理器，并按官方说明在 Windows 上完成 v0.6.1 的下载、校验、安装、首次运行、浏览器接管和基本使用。
 
-**版本与日期口径：** 本文核对日期为 2026 年 12 月 26 日；截至此时，GitHub Releases API 返回的最新版为 v0.6.1，发布日期为 2026-12-20T04:07:44Z。**本文基于官方资料整理，未在 Windows 本机完成实机验证：** 没有安装或运行 MDM，没有实测下载速度、资源占用、续传成功率或浏览器兼容性，也没有与 IDM、Motrix 做同机对比。下文文件名、大小、命令、路径和界面名称均来自官方 README、Release、帮助文档与仓库 API；实际使用时若已有更新，以 [Releases 页面](https://github.com/anefzaoui/misterdownloadmanager/releases) 为准。
+**版本与日期口径：** 本文核对日期为 2026 年 12 月 26 日；截至此时，GitHub Releases API 返回的最新版为 v0.6.1，发布日期为 2026-12-20T04:07:44Z。**本文基于官方资料整理，并实测了便携版启动、内存和主界面：** 没有实际下载文件，没有实测下载速度、续传成功率或浏览器兼容性，也没有与 IDM、Motrix 做同机对比。下文文件名、大小、命令、路径和界面名称均来自官方 README、Release、帮助文档与仓库 API；实际使用时若已有更新，以 [Releases 页面](https://github.com/anefzaoui/misterdownloadmanager/releases) 为准。
 
 ## 项目目的与适用场景
 
@@ -107,6 +107,18 @@ winget upgrade AhmedNefzaoui.MisterDownloadManager
 | 下载的成品文件 | 默认在用户的 **Downloads** 文件夹，按文件类型分子目录 | 可在 **Options → Save to** 修改；便携版的下载文件默认也去这里，除非另行指定 |
 
 README 状态一节提醒：翻译是机器生成的，部分等待母语者审校。因此首次启动看到的中文界面由机器翻译生成并不意外，这属于官方当前状态。
+
+## 实测：启动、内存和界面
+
+测试环境同上。使用 `MisterDownloadManager-0.6.1-portable.zip`，文件 41,622,530 字节，SHA-256 与 Release 一致；解压后运行 `misterdownloadmanager.exe`。
+
+- **内存**：启动后主进程约 **134.1 MB** 工作集，辅助进程约 15.4 MB，合计约 **149.5 MB**。
+- **界面**：深色主窗口，左侧分类（压缩包、文档、音乐、程序、视频、种子、未完成、已完成、队列），顶部工具栏（添加 URL、添加种子、续传、停止、删除、选项、计划任务、启动队列、停止队列、预览），空状态提示“尚无下载任务”。
+- **本次未测**：没有实际下载文件，也没有测多连接速度、续传、浏览器接管或与 IDM 的对比；只验证了便携版能启动、内存和主界面。
+
+![Mister Download Manager 主界面](/images/misterdownloadmanager-rust-download-manager/main.png)
+
+*图：首次启动后的主界面，尚未添加下载任务。*
 
 ## 浏览器接管
 
@@ -244,14 +256,14 @@ README 的 “What it does” 还列出视频网页、播放列表、图库、Bi
 - **许可与再分发：** 仓库 API 标注 GPL-3.0，README 写 GNU GPL 第 3 版，或由使用者选择任何后续版本。若修改并再分发，应阅读仓库 `LICENSE` 并遵守相应条款。
 - **渠道：** 官方下载页提醒只从其网站或 GitHub Releases 下载应用程序，Chrome Web Store 和 Firefox Add-ons 只放扩展；其他下载站、网盘或聊天群里的副本不在官方保证范围内，社区包由志愿者制作。
 
-### 本文未实测与无法确认之处
+### 本次未测与无法确认之处
 
-以下项目在本次写作环境中均未执行，应视为待你在自己机器上验证：
+本次只运行了便携版并记录启动、内存和主界面；以下项目仍未执行，应视为待你在自己机器上验证：
 
-- 从官方链接下载四个文件、运行 `Get-FileHash` 对照清单、执行 GnuPG 验签；
+- 下载安装版、扩展等其他文件并执行 GnuPG 验签；本次只下载了便携版 zip 并核对 SHA-256；
 - 运行 `setup.exe`、处理 SmartScreen 或 Visual C++ 运行库提示，首次启动向导的实际显示；
 - 在任何一款 Chrome、Edge、Brave、Firefox、Opera、Vivaldi 或其衍生浏览器上安装扩展、接管下载、在 MDM 未运行时自动拉起、失败时回退给浏览器；
-- 多连接下载的实际加速、CPU/内存/磁盘占用、安装后体积、在限连接服务器上的行为、断网和重启后的续传成功率、链接过期后刷新是否成功；
+- 多连接下载的实际加速、下载时的 CPU/内存/磁盘占用、安装后体积、在限连接服务器上的行为、断网和重启后的续传成功率、链接过期后刷新是否成功；
 - 队列并发数、定时任务、唤醒睡眠电脑、关机、下载流量限额或速度上限的实际效果；
 - 便携版打包的 `data` 目录是否如文档般工作、手动加载扩展或 `--unregister` 的效果、升级或降级旧版时的列表保留、卸载程序对保留或删除设置的询问。Windows、macOS、Linux、Android 均未实机运行；也未与 IDM 或 Motrix 在同机同网上测试。
 

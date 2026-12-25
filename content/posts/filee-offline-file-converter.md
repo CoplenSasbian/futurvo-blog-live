@@ -1,14 +1,14 @@
 ---
 title: "Filee 能否不联网转换文件：v2.8.0 的安装校验、拖放流程与离线边界"
-date: 2026-12-25T09:00:00+08:00
-summary: "按官方资料整理 Filee v2.8.0 在 Windows 10/11 上的下载校验、安装与便携版、拖放转换和输出检查，并区分官方目标、官方数字与未实测项，说明可选引擎、格式兼容与回退的边界。"
+date: 2026-12-26T02:30:00+08:00
+summary: "Filee v2.8.0 是离线文件转换器。本文按官方资料整理 Windows 下载校验、安装与便携版、拖放转换和输出检查，并实测便携版启动、内存、主界面和 CLI 的 PNG→JPG 转换，说明可选引擎、格式兼容与回退边界。"
 tags: ["Windows", "文件转换", "Filee", "离线", "工具"]
 cover: "/images/filee-offline-file-converter/cover.svg"
 ---
 
 读完本文，你可以判断 Filee 是否适合你的离线转换场景，并在 Windows 10/11 上完成安装包核对、安装版或便携版的准备、一次拖放转换，以及按官方文档检查输出。文章也会说明“离线”和“300+ 格式”各自成立的条件。
 
-版本与日期口径：本文核对的是 GitHub 仓库 [KnifeLemon/Filee](https://github.com/KnifeLemon/Filee) 的最新稳定版 **v2.8.0**，GitHub 发布时间为 2026-12-23（UTC）；依据包括该版本的[英文 README](https://github.com/KnifeLemon/Filee/blob/main/README.md)、[简体中文 README](https://github.com/KnifeLemon/Filee/blob/main/docs/readme/README.zh-CN.md)、[v2.8.0 发布说明](https://github.com/KnifeLemon/Filee/releases/tag/v2.8.0)、[官网中文首页](https://filee.sh/zh-cn/)和仓库文档，核对日期为 2026-12-26。**本文基于官方资料整理，未在 Windows 本机完成实机验证**；文中没有实测截图、耗时、速度、内存或成功率数据。
+版本与日期口径：本文核对的是 GitHub 仓库 [KnifeLemon/Filee](https://github.com/KnifeLemon/Filee) 的最新稳定版 **v2.8.0**，GitHub 发布时间为 2026-12-23（UTC）；依据包括该版本的[英文 README](https://github.com/KnifeLemon/Filee/blob/main/README.md)、[简体中文 README](https://github.com/KnifeLemon/Filee/blob/main/docs/readme/README.zh-CN.md)、[v2.8.0 发布说明](https://github.com/KnifeLemon/Filee/releases/tag/v2.8.0)、[官网中文首页](https://filee.sh/zh-cn/)和仓库文档，核对日期为 2026-12-26。**本文基于官方资料整理，并实测了便携版启动、内存、主界面和 CLI 的 PNG→JPG 转换**；GUI 拖放和其他格式未实测。
 
 ## 项目目的与适用场景
 
@@ -121,6 +121,19 @@ Set-ProcessMitigation -Name filee-cli.exe -Disable UserShadowStack
 
 官方说明安装程序也要同样处理，把名称换成安装程序文件名（例如 `Filee-2.8.0-win-Setup.exe`）；使用便携版 ZIP 则只需要上面两行。要撤销，到“Windows 安全中心 → 应用和浏览器控制 → Exploit Protection 设置 → 程序设置”删除相应条目。这只针对官方描述的特定情况，不是所有启动失败的通用修复。
 
+## 实测：启动、内存和 CLI 转换
+
+测试环境同上。使用 `Filee-2.8.0-win-Portable.zip`，文件 180,255,687 字节，SHA-256 与 Release 一致；解压后运行 `Filee.exe`。
+
+- **内存**：启动后主进程约 **330.7 MB** 工作集，250.0 MB 私有内存。
+- **界面**：首次启动弹出“选择转换引擎”窗口；主界面是深色首页，包含拖放区、最近转换和左侧导航（常规、快捷操作、环形工具栏、预设、领域、自动转换文件夹、主题、转换引擎、关于）。
+- **CLI 实测**：`filee-cli.exe --version` 返回 `filee 2.8.0`；用 `filee-cli.exe convert test.png --to jpg -o out` 将一张 1568×965 PNG 转为 JPG，输出 184,698 字节，单次耗时约 **976 ms**（本机热缓存，不是基准）。
+- **本次未测**：没有在 GUI 里拖放转换，也没有测试 Office、PDF、视频、音频等格式；只验证了便携版启动、内存、主界面和 CLI 的 PNG→JPG。
+
+![Filee 主界面](/images/filee-offline-file-converter/main.png)
+
+*图：Filee 便携版首次启动后的首页。*
+
 ## 用拖放完成一次转换
 
 ![Filee v2.8.0 离线转换流程示意：核对安装包、安装或解压、首次运行准备引擎、选文件与目标格式、转换后检查输出](/images/filee-offline-file-converter/flow.svg)
@@ -183,9 +196,9 @@ filee convert *.png --to webp --quality 80 -o converted
 
 受加密或复制保护的文件并非都能转换。官方 [v2.0.0 发布说明](https://github.com/KnifeLemon/Filee/releases/tag/v2.0.0)的早期口径是：受加密或复制保护（DRM）的文件，无论什么格式都不能转换。后续 [v2.6.0 发布说明](https://github.com/KnifeLemon/Filee/releases/tag/v2.6.0)新增了带密码压缩包的例外：有密码的 ZIP、7Z、RAR 等不再直接失败，Filee 会弹窗询问密码，密码只在本次转换结束前保留，不写入预设、历史或日志；但带密码的 ALZ 和 EGG 压缩包仍不能解压。本文没有用加密样本核对哪些受保护文件能转换，应以具体版本和格式的说明为准。对于来源不明的文件，还要考虑文件本身可能携带恶意内容：官方 [v2.7.0 安全说明](https://github.com/KnifeLemon/Filee/releases/tag/v2.7.0)列出了针对 RTF 引入本地图片、管理员权限安装程序加载库、恶意 PDF 消耗内存或中断转换的修复，并建议用户更新。本文没有用恶意样本或安全工具测试 v2.8.0。
 
-### 本文未实测的项目
+### 本次未测的项目
 
-- **安装、首次运行、拖放转换、输出检查、卸载与回退均未在 Windows 上实际操作。** 本文只整理官方说明，没有耗时、速度、内存占用、GPU 加速幅度或成功率结论。
+- **GUI 拖放转换、输出检查、卸载与回退未实际操作。** 本次只运行了便携版并记录启动、内存、主界面，以及 CLI 的 PNG→JPG 单文件转换；没有测试 GPU 加速幅度或批量成功率。
 - **格式总数和逐项兼容性未验证。** 官网称 300+、README 功能栏写 270，本文没有逐项计数；也没有验证 300+ 中任意一组源格式到目标格式都成功、无损或版式一致。Word、Excel、PowerPoint、HWP/HWPX、电子书、音频和视频的实际输出效果需用你的真实文件验收。
 - **大文件边界未知。** 官网常见问答称不设文件数量或大小限制，这是官方口径，不是本文的性能结论。官方更新说明给出过一个明确边界：提取视频帧若将产生超过 100,000 张图片或写满磁盘，会在开始前拒绝。其余大文档、长视频、大型压缩包或批量任务的耗时、峰值内存和磁盘余量，本文均未测试。
 - **无网和断网行为未验证。** 关闭自动更新检查后是否仍有其他连接、断网时提示如何处理、离线导入可选引擎的实际界面和错误分支，均未实机核对。

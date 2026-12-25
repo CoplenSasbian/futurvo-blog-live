@@ -1,14 +1,14 @@
 ---
 title: "减少编码 Agent 的终端输出 token：RTK 安装、命令代理与节省验证"
-date: 2026-12-25T07:00:00+08:00
-summary: "编码 Agent 读终端输出会消耗上下文 token。本文按官方 v1.4.0 资料整理 RTK 的下载校验、Windows 安装、接入与命令代理、输出压缩、rtk gain 的验证口径，以及限制、未验证项和回退步骤。"
+date: 2026-12-26T02:20:00+08:00
+summary: "编码 Agent 读终端输出会消耗上下文 token。本文按官方 v1.4.0 资料整理 RTK 的下载校验、Windows 安装、接入与命令代理、输出压缩、rtk gain 的验证口径，并实测 Windows CLI 的版本、help、gain 和 git status。"
 tags: ["RTK", "CLI", "AI 编程", "token 压缩", "Rust", "Windows"]
 cover: "/images/rtk-cli-token-compression/cover.svg"
 ---
 
 编码 Agent 执行构建、测试或 `git status` 后，会把大段终端输出读进上下文。RTK（Rust Token Killer，仓库 `rtk-ai/rtk`）是位于 Agent 与 CLI 之间的命令代理：它执行原命令、过滤输出，再把压缩后的结果交给 Agent。读完本文，你可以按官方资料完成 Windows 下载与校验、配置 Agent 接入、手动代理命令、用 `rtk gain` 查看估算节省，并知道如何回退。它能否降低你的实际 token 花费，取决于命令、Agent 和模型，需要单独验证。
 
-本文基于官方资料整理，未在 Windows 本机完成实机验证，也没有运行基准或接入任何 Agent。版本口径为 [v1.4.0 的 Release（2026-12-16）](https://github.com/rtk-ai/rtk/releases/tag/v1.4.0)；官方 README 与默认分支可能已更新，本文以该版本的 [README](https://github.com/rtk-ai/rtk/blob/v1.4.0/README.md) 和 [官方文档](https://github.com/rtk-ai/rtk/tree/v1.4.0/docs/guide) 为准。文中的 60–90%、100+ 命令、单命令 25 ms 以内等数字均来自官方口径，不是本文实测；示意图只说明流程，不是运行截图，文末列出待补测项目。
+本文基于官方资料整理，并实测了 Windows CLI 的版本、help、gain 和 git status；没有接入 Agent 或运行完整基准。版本口径为 [v1.4.0 的 Release（2026-12-16）](https://github.com/rtk-ai/rtk/releases/tag/v1.4.0)；官方 README 与默认分支可能已更新，本文以该版本的 [README](https://github.com/rtk-ai/rtk/blob/v1.4.0/README.md) 和 [官方文档](https://github.com/rtk-ai/rtk/tree/v1.4.0/docs/guide) 为准。文中的 60–90%、100+ 命令、单命令 25 ms 以内等数字均来自官方口径，不是本文实测；示意图只说明流程，不是运行截图，文末列出待补测项目。
 
 ## 项目目的与适用场景
 
@@ -85,6 +85,15 @@ winget install rtk-ai.rtk
 其他官方途径：Linux、macOS、WSL 或 Git Bash 可用 `curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | sh`，安装到 `~/.local/bin`，该目录不在 PATH 时需加入。Cargo 用户应使用官方 Git 地址 `cargo install --git https://github.com/rtk-ai/rtk --branch master rtk`，因为 crates.io 的同名 crate 可能来自另一个项目。
 
 **Windows 前置条件与常见问题**：原生 Windows hook 自 v0.37.2 起是原生二进制命令（如 `rtk hook claude`），官方称不再需要 Unix shell、bash 或 jq；更早版本装的 `rtk-rewrite.sh` 旧 hook 需重跑 `rtk init -g` 迁移。部分过滤器会额外调用 `ripgrep`（`rg`），官方建议安装并保持在 PATH 中，以免出现 `Binary 'rg' not found on PATH` 警告，对应命令是 `winget install BurntSushi.ripgrep.MSVC`。因此，仓库简介里的“零依赖”不等于所有过滤器都不调用外部工具，`rg` 是部分过滤器的实际前提。另外，官方排障文档提醒：hook 按名称调用 `rtk`，若 `rtk.exe` 不在 PATH，hook 会以 127 退出，Agent 照常执行原命令，看起来像 RTK 没生效。
+
+## 实测：Windows CLI 能跑什么
+
+测试环境同上。使用 `rtk-x86_64-pc-windows-msvc.zip`，文件 7,400,178 字节，SHA-256 与 Release 一致；解压后 `rtk.exe --version` 返回 `rtk 1.4.0`。
+
+- `rtk --help` 列出 ls、tree、read、git、gh、gain、init 等命令。
+- `rtk gain` 初始显示 `No tracking data yet.`，并提示未安装 hook。
+- `rtk ls D:\blog-depoy\选题素材` 失败：`Failed to resolve 'ls' via PATH` / `Binary 'ls' not found on PATH`。Windows 没有 Unix `ls`，这个代理命令不能直接照搬。
+- `rtk git status` 在 live 仓库成功，输出两行未跟踪文件；随后 `rtk gain` 显示 Total commands 1、Input tokens 80、Output tokens 31、Tokens saved 49（**61.3%**）、exec time 133ms。这是单条命令的 smoke test，不是对官方 60–90% 的复现。
 
 ## 接入 Agent 并代理命令
 
@@ -177,7 +186,7 @@ rtk gain --all --format json
 
 ## 卸载与回退
 
-**只停用一条命令。** 在该命令前设置环境变量 `RTK_DISABLED=1`。官方文档的写法是 `RTK_DISABLED=1 git status`（类 Unix shell 语法）；在 PowerShell 中需先单独把 `RTK_DISABLED` 设为 `1`，执行后再清除，这是通用 PowerShell 用法，本文未实机验证。也可用 `rtk bypass <命令>` 运行不过滤的单条命令，官方称它仍会计入 `rtk gain`。
+**只停用一条命令。** 在该命令前设置环境变量 `RTK_DISABLED=1`。官方文档的写法是 `RTK_DISABLED=1 git status`（类 Unix shell 语法）；在 PowerShell 中需先单独把 `RTK_DISABLED` 设为 `1`，执行后再清除，这是通用 PowerShell 用法，本文未单独验证。也可用 `rtk bypass <命令>` 运行不过滤的单条命令，官方称它仍会计入 `rtk gain`。
 
 **永久排除某些命令。** 在 `config.toml` 的 `[hooks]` 段设置 `exclude_commands`，例如 `exclude_commands = ["git rebase", "git cherry-pick", "docker exec"]`。官方配置文档只列出 Linux 与 macOS 的 `config.toml` 路径，没有给出原生 Windows 的路径；`rtk config` 可显示当前配置，`rtk config --create` 可创建默认配置文件，`rtk trust`/`rtk untrust` 管理自定义过滤器信任。原生 Windows 下的具体文件位置本文未核实，以本机 `rtk config` 输出和官方文档为准。
 

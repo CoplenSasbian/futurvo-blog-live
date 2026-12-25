@@ -1,7 +1,7 @@
 ---
 title: "rustyfiles 能否替代 Windows 资源管理器：双栏、压缩包浏览与安装回退"
-date: 2026-12-25T05:00:00+08:00
-summary: "rustyfiles 是用 Rust 编写、面向 Windows 和 macOS 的文件管理器，MIT 许可。本文依据 v1.3.4 官方文档，说明它想解决什么问题、如何下载校验与安装，以及标签页、双栏、DirectLook 预览、压缩包浏览和回退办法。本文基于官方资料整理，未在 Windows 本机完成实机验证。"
+date: 2026-12-26T02:50:00+08:00
+summary: "rustyfiles 是用 Rust 编写、面向 Windows 和 macOS 的文件管理器，MIT 许可。本文依据 v1.3.4 官方文档，说明它想解决什么问题、如何下载校验与安装，以及标签页、双栏、DirectLook 预览、压缩包浏览和回退办法。本文基于官方资料整理，并实测了便携版启动、内存和首页。"
 tags:
   - Windows
   - 文件管理器
@@ -13,7 +13,7 @@ cover: /images/rustyfiles-windows-file-manager/cover.svg
 
 资源管理器够用，但需要并排搬运文件、翻看压缩包或边浏览边预览时，反复开窗口、先解压再打开会多出不少步骤。rustyfiles 是 [gelenmedya/rustyfiles](https://github.com/gelenmedya/rustyfiles) 用 Rust 编写的第三方文件管理器，官方把它定位为面向 Windows 与 macOS 的资源管理器和访达替代品，目标是「不等待磁盘」、不因磁盘操作冻结窗口。读完本文，你可以按官方资料判断它是否适合自己的工作方式，找到正确的 Windows 安装包并校验，了解标签页、双栏、预览与压缩包浏览各自的入口和回退办法。
 
-版本与日期口径：本文核对日期为 2026 年 12 月 26 日（北京时间），依据是 GitHub 仓库、v1.3.4 标签下的 README 与 Release 说明。GitHub 最新稳定版为 v1.3.4，发布于 2026-12-24T18:21:28Z，即北京时间 2026 年 12 月 25 日 02:21；下载前请到 [GitHub Releases](https://github.com/gelenmedya/rustyfiles/releases) 确认是否已有更新。**本文基于官方资料整理，未在 Windows 本机完成实机验证**；文中的功能、速度与资源占用均为官方说明，不代表本文实测，待验证项列在文末。
+版本与日期口径：本文核对日期为 2026 年 12 月 26 日（北京时间），依据是 GitHub 仓库、v1.3.4 标签下的 README 与 Release 说明。GitHub 最新稳定版为 v1.3.4，发布于 2026-12-24T18:21:28Z，即北京时间 2026 年 12 月 25 日 02:21；下载前请到 [GitHub Releases](https://github.com/gelenmedya/rustyfiles/releases) 确认是否已有更新。**本文基于官方资料整理，并实测了便携版启动、内存和首页**；文中的功能、速度与资源占用除特别标注外均为官方说明，待验证项列在文末。
 
 ## 项目目的与适用场景
 
@@ -67,6 +67,21 @@ Get-FileHash .\rustyfiles-win-Portable.zip -Algorithm SHA256
 ![rustyfiles 替代资源管理器的使用路线：下载校验、标签页与双栏、预览与压缩包浏览、文件操作、回退](/images/rustyfiles-windows-file-manager/flow.svg)
 
 *图：从下载校验到日常使用再到回退的路线示意。*
+
+## 实测：启动、内存和首页
+
+测试环境同上。使用 `rustyfiles-win-Portable.zip`，文件 45,732,470 字节，SHA-256 与 Release 一致；解压后运行 `rustyfiles.exe`。
+
+- **冷启动**：从进程启动到主窗口标题出现约 **282 ms**。单次测量，磁盘缓存已热。
+- **内存**：启动后主进程约 **196.9 MB** 工作集，辅助进程约 47.2 MB，合计约 **244.1 MB**。
+- **对照**：Arke 冷启动合计约 138.6 MB；Explorer 两个进程合计约 426.4 MB。rustyfiles 比 Arke 高，但仍低于 Explorer 总工作集；Explorer 是常驻 shell，不能完全等价。
+- **首页**：深色侧栏、标签页、快速设置 0/8，可开关“用 rustyfiles 打开文件夹”“Dock”“用 rustyfiles 打开压缩包”“随 Windows 启动”等。
+
+![rustyfiles 首页](/images/rustyfiles-windows-file-manager/home.png)
+
+*图：首次启动的首页和快速设置。*
+
+本次只验证启动、内存和首页截图；双栏、DirectLook 预览、压缩包浏览、复制速度、搜索和长时间运行未测。
 
 ## 核心使用流程
 
@@ -171,7 +186,7 @@ Remove-Item -Recurse "HKCU:\Software\Classes\Folder\shell\open", "HKCU:\Software
 | 外观 | Windows 原生 | GPUI 绘制，默认 Mica，支持暗色和系统强调色；Windows 10 上部分效果退化 |
 | 获取与维护 | 随 Windows 提供 | 需单独下载安装或解压；v1.3.4 安装包尚未签名；安装版后台自动更新 |
 
-**官方公开的目标与数字，本文未实测**：rustyfiles 把自己定位为资源管理器的替代品，并在 README 中与资源管理器及其他第三方文件管理器并列比较。首页的官方口径示例包括：打开含 10 万个文件的文件夹耗时约 0.1 秒（资源管理器 1.15 秒）；复制 1 万个零散小文件比资源管理器快 17 倍（1.0 秒对 17 秒）；把 2 万个文件移入回收站 0.02 秒（Windows 自带引擎 2.3 秒）；读取 RAR 比官方 UnRAR 快 10 倍。这些数字由项目方在自有测试机、特定版本和测试条件下得到，本文既没有复现，也没有在资源管理器上做独立对照，不应把它们当成读者电脑上必然出现的结果。
+**官方公开的目标与数字，本文没有复现**：rustyfiles 把自己定位为资源管理器的替代品，并在 README 中与资源管理器及其他第三方文件管理器并列比较。首页的官方口径示例包括：打开含 10 万个文件的文件夹耗时约 0.1 秒（资源管理器 1.15 秒）；复制 1 万个零散小文件比资源管理器快 17 倍（1.0 秒对 17 秒）；把 2 万个文件移入回收站 0.02 秒（Windows 自带引擎 2.3 秒）；读取 RAR 比官方 UnRAR 快 10 倍。这些数字由项目方在自有测试机、特定版本和测试条件下得到，本文既没有复现，也没有在资源管理器上做独立对照，不应把它们当成读者电脑上必然出现的结果。
 
 从对比能得到的实际判断是：rustyfiles 的差异集中在多目录并排、独立预览程序和对归档的直接浏览与编辑；它没有替换 Windows 的资源管理器，默认也不移除系统组件。需要这些差异去找它，只需要基础文件操作时继续使用资源管理器即可。
 
