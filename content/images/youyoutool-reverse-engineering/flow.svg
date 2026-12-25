@@ -3,7 +3,7 @@
 <rect width="1200" height="675" fill="url(#bg)"/><rect width="1200" height="675" fill="url(#glow)"/><rect width="1200" height="675" fill="url(#grid)"/>
 <g font-family="Segoe UI, Microsoft YaHei, sans-serif"><text x="72" y="82" fill="#f59e0b" font-size="21" font-weight="700" letter-spacing="3">REVERSE ENGINEERING · ORDER FLOW</text>
 <text x="72" y="136" fill="#f8fafc" font-size="46" font-weight="750">从抓包到自动锁单</text>
-<text x="72" y="178" fill="#cbd5e1" font-size="23">学习目的：理解请求构造、加密信封和下单状态机，不提供密钥或绕过风控的方法</text></g>
+<text x="72" y="178" fill="#cbd5e1" font-size="23">悠悠有品免费租饰品：理解请求构造、加密信封和锁单状态机，不提供密钥或绕过风控的方法</text></g>
 <rect x="35" y="275" width="190" height="120" rx="15" fill="#0f172a" stroke="#334155" stroke-width="2"/>
 <rect x="35" y="275" width="6" height="120" rx="3" fill="#f59e0b"/>
 <text x="53" y="329" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">抓包观察</text>
