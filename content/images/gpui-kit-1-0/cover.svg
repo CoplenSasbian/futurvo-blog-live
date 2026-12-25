@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#09090b"/><stop offset=".55" stop-color="#111827"/><stop offset="1" stop-color="#0b1f2a"/></linearGradient><radialGradient id="glow" cx=".85" cy=".15" r=".75"><stop offset="0" stop-color="#22c55e" stop-opacity=".28"/><stop offset="1" stop-color="#22c55e" stop-opacity="0"/></radialGradient><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#94a3b8" stroke-opacity=".08"/></pattern></defs>
+<rect width="1200" height="675" fill="url(#bg)"/><rect width="1200" height="675" fill="url(#glow)"/><rect width="1200" height="675" fill="url(#grid)"/>
+<g font-family="Segoe UI, Microsoft YaHei, sans-serif"><text x="72" y="100" fill="#22c55e" font-size="21" font-weight="700" letter-spacing="3">RUST · DESKTOP UI</text><text x="72" y="182" fill="#f8fafc" font-size="72" font-weight="750">GPUI Kit 1.1</text><text x="72" y="236" fill="#cbd5e1" font-size="25">Zed 的 GPUI 终于有了组件库</text></g>
+<g transform="translate(72 300)"><rect width="330" height="300" rx="22" fill="#0f172a" stroke="#334155" stroke-width="2"/><text x="24" y="42" fill="#22c55e" font-family="Consolas, monospace" font-size="22" font-weight="700">75+ components</text>
+<text x="24" y="82" fill="#cbd5e1" font-family="Consolas, monospace" font-size="16">Button / Table / Tree</text>
+<text x="24" y="114" fill="#cbd5e1" font-family="Consolas, monospace" font-size="16">Dock / Editor / Chart</text>
+<text x="24" y="146" fill="#cbd5e1" font-family="Consolas, monospace" font-size="16">WebAssembly</text>
+<text x="24" y="178" fill="#cbd5e1" font-family="Consolas, monospace" font-size="16">AccessKit</text>
+</g>
+<g transform="translate(444 300)"><rect width="330" height="300" rx="22" fill="#0f172a" stroke="#334155" stroke-width="2"/><text x="24" y="42" fill="#22c55e" font-family="Consolas, monospace" font-size="22" font-weight="700">1.1.0</text>
+<text x="24" y="82" fill="#cbd5e1" font-family="Consolas, monospace" font-size="16">2026-12-21</text>
+<text x="24" y="114" fill="#cbd5e1" font-family="Consolas, monospace" font-size="16">multi-select Table</text>
+<text x="24" y="146" fill="#cbd5e1" font-family="Consolas, monospace" font-size="16">TabBar reorder</text>
+<text x="24" y="178" fill="#cbd5e1" font-family="Consolas, monospace" font-size="16">bottom dock</text>
+</g>
+<g transform="translate(816 300)"><rect width="330" height="300" rx="22" fill="#0f172a" stroke="#334155" stroke-width="2"/><text x="24" y="42" fill="#22c55e" font-family="Consolas, monospace" font-size="22" font-weight="700">License</text>
+<text x="24" y="82" fill="#cbd5e1" font-family="Consolas, monospace" font-size="16">Apache-2.0</text>
+<text x="24" y="114" fill="#cbd5e1" font-family="Consolas, monospace" font-size="16">Longbridge</text>
+<text x="24" y="146" fill="#cbd5e1" font-family="Consolas, monospace" font-size="16">Built on GPUI</text>
+<text x="24" y="178" fill="#cbd5e1" font-family="Consolas, monospace" font-size="16">Zed Industries</text>
+</g>
+</svg>
