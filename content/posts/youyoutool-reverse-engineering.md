@@ -218,4 +218,8 @@ POST https://api.youpin898.com/api/homepage/v3/detail/commodity/list/lease
 
 这次学习的产物叫 **YouypSniper**，是一个 Avalonia 11 / .NET 10 的 Windows 桌面程序：盯住免费租活动区，按饰品和磨损匹配，命中后自动锁单，再通过 Windows 通知或 Bark 提醒人工支付。它把协议层、任务存储、多账号和界面分开，支持便携版和 MSI 安装包。
 
+GitHub 仓库：[CoplenSasbian/youyp-sniper](https://github.com/CoplenSasbian/youyp-sniper)
+
+Releases 下载：[youyp-sniper Releases](https://github.com/CoplenSasbian/youyp-sniper/releases)
+
 项目以 GPL-3.0 发布，并附加禁止商业用途和衍生作品同样许可的条款；代码按现状提供，不面向生产使用。
