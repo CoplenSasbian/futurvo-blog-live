@@ -4,7 +4,6 @@ date: 2026-12-22T20:00:00+08:00
 summary: "从 Fork 模板仓库到配置 GitHub Pages、Cloudflare Worker、D1 和 KV，介绍将蜉蝣博客部署到自定义域名的步骤。"
 tags: ["部署", "教程"]
 cover: "/images/deploy-guide/cover.svg"
-draft: false
 pinned: false
 ---
 

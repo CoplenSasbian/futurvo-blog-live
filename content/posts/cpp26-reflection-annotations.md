@@ -1,244 +1,245 @@
 ---
 title: C++26 反射实践：用注解扫描生成注册代码
 date: 2026-12-24T15:50:00+08:00
-summary: C++26 的 std::meta 让注解、类型和成员可以在编译期被读取。本文用几个小例子说明如何把注解变成注册、分发和映射代码，以及如何配合 CMake 生成扫描单元。
+summary: C++26 的 std::meta 可以在编译期扫描命名空间、类和成员上的注解。本文从翻译单元限制出发，说明如何用 CMake 生成统一扫描单元，再把注解变成路由、生命周期钩子和元数据注册代码。
 tags:
   - C++26
   - C++
   - 反射
   - CMake
   - 编程
-draft: true
 cover: /images/cpp26-reflection-annotations/cover.svg
 ---
 
-C++26 的 `std::meta` 让类型、成员和注解可以在编译期被读取、组合，再通过 splice 变成普通 C++ 代码。除了自动生成 `toString` 或序列化代码，它还可以用来做一件更实用的事：**扫描注解，并在编译期生成注册代码**。
+想用注解标记路由、处理器或资源，再让程序启动时自动注册，是很自然的想法。C++26 的 `std::meta` 让这件事不再只能靠宏和外部代码生成器：注解是编译期值，命名空间、类、成员和参数都可以被遍历、读取并 splice 回普通 C++ 代码。
 
-下面用几个小例子说明这种写法。代码基于 GCC 16.2 的 `-std=c++26 -freflection` 实验实现；不同编译器的反射接口可能略有差异，但思路是通用的。
+但反射不是“链接后扫描整个程序”。C++ 仍然按翻译单元独立编译，反射只能看到当前翻译单元里可见的声明。要把注解扫描真正用起来，需要同时设计扫描器和构建方式。下面按这个顺序记录一种可行写法。
 
-## 注解本身是一份编译期数据
+示例基于 GCC 16.2 的 `-std=c++26 -freflection` 实验实现。不同编译器的反射接口和 cv 限定处理仍可能变化，代码只用于说明设计，不是跨编译器稳定 ABI。
 
-注解不一定是宏标记，也可以是一个普通的值类型。例如一个路由注解保存路径和方法：
+## 先扫描命名空间
+
+反射的入口可以是一个命名空间。`std::meta::members_of(ns)` 返回它的直接成员；遇到嵌套命名空间就递归，遇到类、函数或变量就查询它们携带的注解。
 
 ```cpp
-struct http_action {
-    text_buf<128> path{};
-    std::uint8_t method_val{};
+namespace demo {
+
+struct [[=http_get("/skills")]] skills_controller {
+    [[=http_get("/{id}")]]
+    asio::awaitable<skill> get([[=from_path("id")]] long long id);
 };
 
-constexpr http_action http_get(std::string_view path) {
-    return {path, static_cast<std::uint8_t>(method::GET)};
-}
+} // namespace demo
 ```
 
-`text_buf<128>` 是定长字符缓冲区。注解值需要能作为常量表达式使用，所以这里不放 `std::string`、动态分配或运行时副作用。控制器也可以采用同类写法：
+扫描器不需要认识 `skills_controller`，也不需要维护一份手写注册表。它只回答三个问题：
+
+1. 这个实体上有没有某类注解？
+2. 注解的值是什么？
+3. 注解希望在哪个生命周期阶段执行什么动作？
+
+通用注解查询可以封装成：
 
 ```cpp
-struct [[=demo::controller("/skills")]] skills_controller {
-    [[=demo::http_get("/{id}")]]
-    asio::awaitable<skill> get([[=demo::from_path("id")]] long long id);
-};
-```
-
-这条声明同时带了三层元数据：类上的 `controller`、方法上的 `http_get`、参数上的 `from_path`。它们都只是附加在实体上的值，查询时才需要用反射把它取出来：
-
-```cpp
-for (auto a : std::meta::annotations_of(entity))
-    if (is_of(a, ^^controller)) // ...
-```
-
-可以封装一个通用查询，返回同类型注解的 `meta::info` 列表。它不比较字符串名字，而是比较类型。GCC 16.2 会给 constexpr 函数产生的注解加上 cv 限定，所以比较前统一做 `remove_cvref` 和 `dealias`；否则同一个 `http_action` 可能因为记录成 `const http_action` 而查不到。
-
-取到 `meta::info` 之后，用 `std::meta::constant_of` 恢复注解值：
-
-```cpp
-constexpr auto verb = [: std::meta::constant_of(verb_annotations[0]) :];
-const std::string_view path = verb.path.view();
-```
-
-这一步也解释了为什么注解适合用轻量类型。后面的代码要在模板参数、splice 和 `template for` 里直接使用这个值，越接近字面量和定长缓冲区，越省事。
-
-## 扫描器只认生命周期，不认 HTTP
-
-扫描器可以只做两件事：找带阶段标记的注解，然后把它本身和所附着的实体一起交给处理函数。比如把注解分成 `load_phase`、`init_phase`、`deinit_phase`、`unload_phase` 四个阶段，注解只需继承自己想参与的阶段：
-
-```cpp
-struct controller : demo::load_phase<controller> {
-    template <std::meta::info Entity>
-    void load(demo::ctx* ctx) const;
-};
-```
-
-扫描器只负责找到注解并调用它：
-
-```cpp
-template <meta::info Entity, meta::info Ann>
-void call_load(ctx* c) {
-    constexpr auto self = [: std::meta::constant_of(Ann) :];
-    using Self = std::remove_cvref_t<decltype(self)>;
-    static_assert(load_phase<Self>::validate());
-    if constexpr (requires { self.template load<Entity>(c); })
-        self.template load<Entity>(c);
-    else
-        self.load(c);
-}
-```
-
-这里最有用的不是 `annotations_of`，而是三个地方：
-
-- `Entity` 与 `Ann` 都是 `std::meta::info` 模板参数，类型和注解能一路作为常量传下去。
-- `template for` 遍历 `define_static_array(phase_annotations<...>())`，每次循环的注解都是常量表达式，可以直接 splice、实例化模板。
-- 同一个注解可以有两个入口：需要知道实体就调用 `load<Entity>(ctx)`，不关心实体就调用普通成员 `load(ctx)`。扫描器不用维护两张名单。
-
-`load_phase<Self>` 的 `validate()` 也值得单独看。它用 CRTP 拿到注解的完整类型，通过 `requires` 检查是否有约定形式的 `load`。不能在基类里立刻检查派生类，因为传到基类模板时派生类还没完成；所以验证被推迟到扫描器真正实例化这个注解时做 `static_assert`。这样漏写钩子是一个指到注解类型的编译错误，而不是一条静默失效的注册。
-
-扫描只沿命名空间向下走：遇到命名空间就递归，遇到类、函数、变量等实体就查询它们的注解并交给对应阶段，不继续钻入类的成员。`controller` 自己负责再读类成员，因为只有它知道类的成员里哪些是路由。
-
-这套约定让扫描器与 HTTP 完全解耦。新增日志、定时任务或别的注解，只需要继承对应阶段并实现自己的处理函数，不必修改扫描器，也不必让构建系统多认一个类型名。
-
-## 一个 controller 生成的路由入口
-
-控制器注解处理的是一个类 `Entity`。它的 `load<Entity>` 第二次进入反射：遍历类的成员函数，找每个函数上的 `http_action`，再把应用前缀、控制器路径和方法路径拼起来。
-
-```cpp
-template for (constexpr std::meta::info member :
-              std::define_static_array(std::meta::members_of(
-                  Entity, std::meta::access_context::unchecked()))) {
-    if constexpr (std::meta::is_class_member(member) &&
-                  std::meta::is_function(member)) {
-        template for (constexpr std::meta::info verb_ann :
-                      std::define_static_array(ann::of<http_action>(member))) {
-            constexpr auto verb = [: std::meta::constant_of(verb_ann) :];
-            // ... 拼出 path ...
-            rm->add_route(rm->self, method_of(verb), path,
-                          &invoke_member_route<Entity, member>);
-        }
+template <class T>
+consteval std::vector<std::meta::info> annotations_of(std::meta::info entity) {
+    std::vector<std::meta::info> out;
+    for (auto a : std::meta::annotations_of(entity)) {
+        if (is_annotation_of<T>(a)) out.push_back(a);
     }
+    return out;
 }
 ```
 
-这里仍然是两层常量循环：外层是类的成员，内层是某个成员上的 verb 注解。最终压进注册表的不是通用字符串反射器，而是一个由具体类和具体成员实例化出来的函数指针。HTTP 路径匹配、路由表遍历还是运行时的事；被消灭的是“运行时再决定去调哪个成员函数”这一层。
+比较类型时要去掉 cv 并做类型别名归一化。GCC 16.2 会把 constexpr 函数产生的注解记录成带 `const` 的类型，直接比较 `^^http_action` 和 `^^const http_action` 可能失败。
 
-参数绑定也接在同一套元数据上。函数的参数本身是 `meta::info`，可以查询它带的是 `from_body`、`from_query` 还是 `from_path`。没有绑注解就编译错误，不会拖到一次请求里才发现少传了字段。路由生成的 `Entry` 同时也是普通 C++ 函数，调试时能沿着函数模板实例一路找到原方法。
+## 问题：反射看不到别的翻译单元
 
-## 错误处理函数不放进映射表
+命名空间扫描有一个边界：它只能扫描当前翻译单元中已经声明的实体。
 
-如果把错误处理写成 `map<type_index, std::function>`，注册时收集、请求失败时查表、调用时再做类型擦除，是一套很自然的写法。也可以换一个方向：把所有处理函数的 `const Error&` 参数类型读出来，编译成一个嵌套的 `try`/`catch`。
+如果 `skills_controller` 的声明在 `routes.hpp`，而扫描代码在 `scan.cpp`，但 `scan.cpp` 没有包含 `routes.hpp`，编译器在扫描翻译单元里根本看不到这个类，也就看不到它上面的 `[[=...]]` 注解。链接阶段不会把其他 `.cpp` 里的类型信息合并给反射扫描器。
 
-```cpp
-struct [[=demo::error_handlers{}]] app_errors {
-    void bad_request(const demo::http::bad_request&, demo::response&) const;
-    void not_found(const demo::http::not_found&, const demo::request&,
-                   demo::response&) const;
-    void unknown(std::exception_ptr, const demo::request&,
-                 demo::response&) const;
-};
-```
+把注解写在 `.cpp` 定义里也有同样问题：生成的扫描单元通常只包含头文件，不会包含每个业务 `.cpp`。注解藏在定义文件中，扫描结果会静默缺失。
 
-它用反射检查每个成员：参数数量是否正确、最后一个是 `response&`、错误参数是否是类类型、是不是从多态异常基类派生；第一个参数是 `std::exception_ptr` 的成员被当成兜底处理器。之后把处理成员列表传给一个模板：
+因此需要两条约定：
 
-```cpp
-template <std::meta::info Entity, std::meta::info Member,
-          std::meta::info... Rest>
-struct nested;
+- 带注解的声明放在头文件，例如 `routes.hpp`、`services.hpp`、`models.hpp`。
+- 函数体和普通定义放在 `.cpp`，正常编译并链接到同一个目标。
 
-// 递归：先进入更内层，没被内层捕获就从这里退出
-try {
-    return nested<Entity, Rest...>::run(ep, req, out);
-} catch (const Error& e) {
-    call_member<Entity, Member>(e, req, out);
-    return true;
-}
-```
+## 用 CMake 生成统一扫描单元
 
-真正麻烦的是把运行时的成员列表变成模板参数包。可以在编译期构造一个反向的下标序列，再用 `std::meta::substitute` 实例化 `nested<Entity, ...>`。最终声明顺序第一的处理函数位于最内层，所以匹配顺序也是先声明先命中；最外层没有命中时，用兜底函数接住 `std::exception_ptr`。
+![CMake 生成统一扫描单元，所有注解头文件进入同一个反射扫描翻译单元](/images/cpp26-reflection-annotations/scan-flow.svg)
 
-```cpp
-constexpr auto dispatcher = std::meta::substitute(
-    ^^nested, std::meta::reflect_constant(Entity), /* 反射的成员列表 */);
-using Dispatcher = typename[: dispatcher :];
-return Dispatcher::run(ep, req, out);
-```
+*图：CMake 收集头文件和源文件，生成唯一扫描单元；普通 `.cpp` 仍作为定义单元编译。*
 
-注意这里不是“没有任何运行时判断”。`catch` 本身就是运行时按异常类型匹配；变化在于候选处理器、它们的顺序和调用代码都在编译期确定，运行时不用再持有一份 `type_index` 到处理器的表，也不需要为每类异常分配 `std::function`。这是把动态结构换成静态控制流，而不是声称异常处理变成了免费的。
-
-## 同一条注解负载着 SQL 元数据
-
-数据库层也可以把同样的方法用在结构体上。列名、主键、长度、默认值、生成列、索引等约束都做成注解；同一份结构体既是业务数据，也是建表和映射的依据：
-
-```cpp
-struct [[=demo::db::table{"skills"}]] skill {
-    [[=demo::db::primary_key{}, =demo::db::auto_increment{}]] long long id{};
-    [[=demo::db::length{128}]] std::string name{};
-    std::optional<std::string> instructions{};
-    bool enabled{true};
-};
-```
-
-列名查找按优先级进行：显式的 `column` 或 `table` 名称先于通用的 `rename`，都没有就把 `snake_case` 后的成员名当作列名。`meta.hpp` 把结果暴露成 `column_meta<skill, I>` 的编译期常量；`sql.hpp` 再把筛选后的成员拼成 `select_sql<skill>`、`insert_sql<skill>` 等定长字符串。固定的 SELECT、INSERT 模板来自类型，不来自运行时字符串拼接。
-
-注解冲突也不等到连数据库才爆炸。`validate_column()` 用一组 `static_assert` 检查：`default_value` 只能用在能表达“未赋值”的 `assign<T>` 字段上，自增列必须是整数主键，`length` 只能加在字符串上，SQL 忽略与建列注解不能同时出现。业务字段声明完，类型系统顺便把 schema 约束检查了。
-
-### 查询对象上为什么会有 `q.age`
-
-也可以考虑过 `User::Age` 这样的静态描述符，但给现有类注入静态成员并不是 `define_aggregate` 的用途。更直接的做法是把生成目标放到查询对象自己的类型里：`select_query<skill>` 继承一个在编译期补全的嵌套聚合 `schema`。
-
-```cpp
-template <class E>
-struct schema_holder {
-    struct schema;
-    consteval {
-        std::vector<std::meta::info> columns;
-        template for (constexpr auto i : std::define_static_array(member_indices<E>())) {
-            columns.push_back(std::meta::data_member_spec(
-                ^^detail::column_by_info<member_at<E, i>()>,
-                {.name = std::meta::identifier_of(member_at<E, i>())}));
-        }
-        std::meta::define_aggregate(^^schema, columns);
-    }
-};
-```
-
-`define_aggregate` 这里不是在给 `skill` 加成员，而是把 `schema` 补成一个包含多个 `column_by_info<Member>` 字段的聚合类型。`column_by_info` 以成员反射作模板参数，`q.age` 的实际类型因此知道它指的是 `skill` 的哪一个成员。对它使用比较、`like` 就自然生成一个带字段描述的条件，排序时也不用手写列名。
-
-```cpp
-demo::db::select_query<skill> q;
-q.where(q.name.like("A%")).order_by(q.id, false);
-```
-
-这里也混合了静态与动态两部分：`SELECT` 的列清单、固定的表和 `INSERT` 语句来自编译期元数据；运行时的筛选条件仍然生成 `?` 占位，值通过 `field_view` 绑定。编译期反射生成的是 SQL 的骨架，不是绕过参数绑定的捷径。
-
-## 配合 CMake 做扫描
-
-反射扫描只发生在当前翻译单元里，所以构建系统需要负责把带注解的声明放进扫描单元。一个简单做法是用 CMake 生成一个只包含头文件的 `scan.cpp`：
+既然 CMake 已经知道目标有哪些头文件和源文件，可以让它生成一个专门的 `scan.cpp`：包含所有需要扫描的头文件，再调用反射扫描入口。这样只有一个翻译单元负责扫描，普通 `.cpp` 仍然单独编译。
 
 ```cmake
-set(SCAN_HEADERS
-    include/routes.hpp
-    include/services.hpp
-    include/models.hpp
+function(add_reflect_target target)
+  set(headers "")
+  set(sources "")
+
+  foreach(src IN LISTS ARGN)
+    if(src MATCHES "\\.(cpp|cxx|cc)$")
+      list(APPEND sources "${src}")
+    else()
+      list(APPEND headers "${src}")
+    endif()
+  endforeach()
+
+  set(includes "")
+  foreach(h IN LISTS headers)
+    string(APPEND includes "#include <${h}>\n")
+  endforeach()
+
+  set(gen_dir "${CMAKE_CURRENT_BINARY_DIR}/generated")
+  set(gen "${gen_dir}/scan.cpp")
+  file(MAKE_DIRECTORY "${gen_dir}")
+  file(WRITE "${gen}"
+"// Generated by CMake; do not edit.
+#include <reflect/scan.hpp>
+
+${includes}
+
+void reflect_scan() {
+    reflect::scan_namespace<^^demo>();
+}
+")
+
+  add_executable(${target} ${sources} "${gen}")
+  target_include_directories(${target} PRIVATE include "${gen_dir}")
+  target_compile_features(${target} PRIVATE cxx_std_26)
+  target_compile_options(${target} PRIVATE -freflection)
+endfunction()
+
+add_reflect_target(app
+  include/routes.hpp
+  include/services.hpp
+  include/models.hpp
+  src/main.cpp
+  src/routes.cpp
 )
-
-set(SCAN_SOURCE ${CMAKE_CURRENT_BINARY_DIR}/generated/scan.cpp)
-file(GENERATE OUTPUT ${SCAN_SOURCE} CONTENT
-"#include \"routes.hpp\"\n#include \"services.hpp\"\n#include \"models.hpp\"\n")
-
-add_executable(app_scan ${SCAN_SOURCE})
-target_include_directories(app_scan PRIVATE include)
-target_compile_options(app_scan PRIVATE -std=c++26 -freflection)
 ```
 
-然后让扫描单元调用 `consteval` 扫描函数，把结果写成注册表或生成代码。CMake 负责把生成文件加入目标、设置 include 路径和编译选项；C++ 反射负责在编译期读取注解。两者配合后，新增一个带注解的类只需要把它所在头文件加入扫描列表，不需要手写注册表。
+生成文件的结构很简单：
 
-如果注解只写在 `.cpp` 里，扫描单元看不到它；因此注解应放在头文件，定义放在 `.cpp`，再由扫描单元统一 include。这个限制不是反射的缺陷，而是 C++ 翻译单元模型的直接结果。
+```cpp
+// Generated by CMake; do not edit.
+#include <reflect/scan.hpp>
 
-## 反射带来的约束
+#include <routes.hpp>
+#include <services.hpp>
+#include <models.hpp>
 
-这套写法能把不少运行时工作挪到编译期，也带来几个要正面处理的限制。
+void reflect_scan() {
+    reflect::scan_namespace<^^demo>();
+}
+```
 
-- **扫描只看见当前翻译单元的声明。** 注解放在头文件，定义放在 `.cpp`，由统一入口的头文件把这些声明一起纳入扫描。
-- **异步阶段不能直接照搬同步写法。** 当前 GCC 在协程里使用一部分反射操作会失败，所以 `init` 和 `deinit` 可以先在普通函数里收集 `awaitable<void> (*)(ctx*)` 函数指针，再在协程里逐个 `co_await`。`deinit` 还会反向执行，和初始化的顺序相反。
-- **模板展开和诊断有成本。** 一个类里有几十个成员和注解，报错堆栈就可能很长。把签名约束集中到清晰的 `static_assert`，比让反射错误从模板深处冒出来必要得多。
-- **`std::meta` 不是跨编译器的稳定 ABI。** `annotations_of` 的参数、类型名称、对 cv 的处理都曾随实现变化；封装一层薄薄的 `ann` 和 `reflect` 工具，把编译器差异关在少数头文件里，其余代码才不会到处跟版本打交道。
+CMake 还可以在配置阶段做一个快速检查：如果业务 `.cpp` 里出现路由注解，就直接报错，提示把注解放到扫描单元能看到的头文件中。这比运行时发现少注册一条路由更容易定位。
 
-回头看，这些用法都没有把反射当成自动生成 `toString` 的便利宏。它们共同做的事，是**把一个实体本身携带的元数据变成编译器能生成的普通程序**：注解的数据决定有哪些动作，反射负责找到这些数据，模板负责生成调用路径。运行时留下的是已经绑定好的函数指针、SQL 模板和处理器控制流，而不是一份等待解释的注解表。对尚在实验阶段的 C++26 反射来说，这个边界比语法本身更值得试。
+## 有了扫描入口后，再设计注解钩子
+
+扫描器不应该认识每一种业务注解。更合适的设计是让注解自己声明参与哪些生命周期阶段。例如：
+
+```cpp
+struct controller : load_phase<controller> {
+    template <std::meta::info Entity>
+    void load(context* ctx) const;
+};
+
+struct app_resource
+    : load_phase<app_resource>,
+      init_phase<app_resource>,
+      deinit_phase<app_resource>,
+      unload_phase<app_resource> {
+    // ...
+};
+```
+
+扫描器按阶段筛选注解，再调用注解对象上的钩子。钩子可以知道当前实体，也可以不关心实体：
+
+```cpp
+template <std::meta::info Entity, std::meta::info Ann>
+void call_load(context* ctx) {
+    constexpr auto self = [: std::meta::constant_of(Ann) :];
+    using Self = std::remove_cvref_t<decltype(self)>;
+
+    static_assert(load_phase<Self>::validate());
+
+    if constexpr (requires { self.template load<Entity>(ctx); })
+        self.template load<Entity>(ctx);
+    else
+        self.load(ctx);
+}
+```
+
+`load_phase<Self>::validate()` 把“必须实现哪个钩子”的检查推迟到注解类型完整之后。基类在 CRTP 实例化时还看不到派生类，直接在基类里检查会得到不完整类型；扫描器真正实例化注解时再 `static_assert`，错误仍然指向具体注解。
+
+## 路由注册：第二次扫描类成员
+
+命名空间扫描找到控制器后，控制器的 `load<Entity>` 可以继续反射类成员：
+
+```cpp
+template <std::meta::info Entity>
+void controller::load(context* ctx) const {
+    template for (constexpr std::meta::info member :
+                  std::define_static_array(std::meta::members_of(
+                      Entity, std::meta::access_context::unchecked()))) {
+        if constexpr (std::meta::is_function(member)) {
+            template for (constexpr std::meta::info verb :
+                          std::define_static_array(ann::of<http_action>(member))) {
+                constexpr auto action = [: std::meta::constant_of(verb) :];
+                ctx->router.add_route(
+                    action.method, action.path,
+                    &invoke_member_route<Entity, member>);
+            }
+        }
+    }
+}
+```
+
+外层循环遍历成员函数，内层循环读取方法上的 `http_get`、`http_post` 等注解。注册进路由表的是由具体类和成员实例化出来的函数指针；路径匹配仍在运行时，但“调用哪个成员函数”在编译期已经确定。
+
+参数绑定也可以继续用反射：参数上的 `from_body`、`from_query`、`from_path` 是注解，`invoke_member_route` 在编译期生成取值、转换和调用代码。缺少绑定注解时可以直接产生编译错误，而不是等请求到达后才失败。
+
+## 错误处理：把成员列表变成嵌套 catch
+
+错误处理器也可以用同一套思路。处理器类的每个成员函数对应一种异常类型：
+
+```cpp
+struct [[=error_handlers{}]] app_errors {
+    void bad_request(const http::bad_request&, response&) const;
+    void not_found(const http::not_found&, const request&, response&) const;
+    void unknown(std::exception_ptr, const request&, response&) const;
+};
+```
+
+反射读取成员参数后，可以生成嵌套的 `try/catch`：第一个声明的处理器位于最内层，先匹配；`std::exception_ptr` 兜底处理器放在最外层。`std::meta::substitute` 可以把成员信息列表展开成模板参数包，避免手写递归下标。
+
+这里仍然有运行时异常匹配；被反射消灭的是运行时 `type_index` 到 `std::function` 的映射表和手写分发循环。生成后的控制流在编译期确定，处理器顺序也由声明顺序决定。
+
+## 数据库元数据：同一份结构体生成 SQL
+
+字段注解也能复用同一套扫描机制：
+
+```cpp
+struct [[=db::table{"skills"}]] skill {
+    [[=db::primary_key{}, =db::auto_increment{}]] long long id{};
+    [[=db::length{128}]] std::string name{};
+    std::optional<std::string> instructions{};
+};
+```
+
+反射可以读取列名、主键、长度、默认值和忽略标记，并在 `consteval` 阶段检查冲突：自增列必须是整数主键，字符串长度只能用于字符串字段，SQL 忽略字段不能同时带建列注解。固定的 `SELECT`、`INSERT` 列清单可以拼成编译期字符串；动态筛选值仍用占位符绑定，不能把用户输入直接拼进 SQL。
+
+查询对象还可以用 `define_aggregate` 生成一个嵌套 schema，把成员反射包装成带列信息的查询字段。这样 `q.name.like("A%")`、`q.id >= 18` 这类表达式能保留类型信息，而不是到处传字符串列名。需要注意，`define_aggregate` 生成的是新的聚合类型，不是给原结构体注入静态成员。
+
+## 边界
+
+- 反射扫描的是当前翻译单元中可见的声明；注解放在未被 include 的 `.cpp` 中不会被统一扫描单元看到。
+- CMake 生成扫描单元解决的是“入口可见性”，普通 `.cpp` 仍作为定义单元编译和链接。
+- 异步初始化如果在协程中触发反射受限，可以先在普通函数里收集函数指针，再在协程中依次 `co_await`。
+- `std::meta` 仍在快速变化，注解的 cv 限定、`annotations_of` 参数形式和 splice 写法可能随编译器版本调整；把差异封装在少量反射工具头文件里更稳妥。
+
+这套设计的重点不是少写几个宏，而是让注解、扫描、生成和构建各归其位：C++ 反射负责读取实体并生成代码，CMake 负责保证所有带注解的头文件进入同一个扫描翻译单元，业务代码只声明“这是什么”和“该怎么处理”。

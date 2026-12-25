@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1020"/><stop offset=".58" stop-color="#111827"/><stop offset="1" stop-color="#071b2b"/></linearGradient><radialGradient id="glow" cx=".86" cy=".18" r=".72"><stop offset="0" stop-color="#38bdf8" stop-opacity=".28"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></radialGradient><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#94a3b8" stroke-opacity=".11"/></pattern><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L8,3 L0,6 Z" fill="#64748b"/></marker></defs>
+<rect width="1200" height="675" fill="url(#bg)"/><rect width="1200" height="675" fill="url(#glow)"/><rect width="1200" height="675" fill="url(#grid)"/>
+<g font-family="Segoe UI, Microsoft YaHei, sans-serif"><text x="72" y="82" fill="#38bdf8" font-size="21" font-weight="700" letter-spacing="3">C++26 REFLECTION · CMAKE SCAN UNIT</text>
+<text x="72" y="136" fill="#f8fafc" font-size="46" font-weight="750">从注解头文件到注册代码</text>
+<text x="72" y="178" fill="#cbd5e1" font-size="23">CMake 生成唯一扫描单元，反射在编译期读取当前翻译单元可见的声明</text></g>
+<rect x="35" y="275" width="190" height="120" rx="15" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+<rect x="35" y="275" width="6" height="120" rx="3" fill="#38bdf8"/>
+<text x="53" y="329" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">注解头文件</text>
+<text x="53" y="355" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">routes.hpp services.hpp</text>
+<line x1="225" y1="335" x2="270" y2="335" stroke="#64748b" stroke-width="3" marker-end="url(#arrow)"/>
+<rect x="270" y="275" width="190" height="120" rx="15" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+<rect x="270" y="275" width="6" height="120" rx="3" fill="#38bdf8"/>
+<text x="288" y="329" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">CMake 收集</text>
+<text x="288" y="355" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">头文件与 .cpp 定义</text>
+<line x1="460" y1="335" x2="505" y2="335" stroke="#64748b" stroke-width="3" marker-end="url(#arrow)"/>
+<rect x="505" y="275" width="190" height="120" rx="15" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+<rect x="505" y="275" width="6" height="120" rx="3" fill="#38bdf8"/>
+<text x="523" y="329" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">生成 scan.cpp</text>
+<text x="523" y="355" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">include 全部头文件</text>
+<line x1="695" y1="335" x2="740" y2="335" stroke="#64748b" stroke-width="3" marker-end="url(#arrow)"/>
+<rect x="740" y="275" width="190" height="120" rx="15" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+<rect x="740" y="275" width="6" height="120" rx="3" fill="#38bdf8"/>
+<text x="758" y="329" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">consteval 扫描</text>
+<text x="758" y="355" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">members / annotations</text>
+<line x1="930" y1="335" x2="975" y2="335" stroke="#64748b" stroke-width="3" marker-end="url(#arrow)"/>
+<rect x="975" y="275" width="190" height="120" rx="15" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+<rect x="975" y="275" width="6" height="120" rx="3" fill="#38bdf8"/>
+<text x="993" y="329" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">splice 生成</text>
+<text x="993" y="355" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">路由 生命周期 SQL</text>
+</svg>

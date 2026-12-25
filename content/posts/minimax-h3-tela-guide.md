@@ -4,7 +4,6 @@ date: 2026-12-23T23:50:00+08:00
 summary: "介绍 Tela 的安装方式、MiniMax H3 权重下载、INT8 / W4A8 / NVFP4 的硬件需求、基本运行命令和三款社区 WebUI。"
 tags: ["AI", "MiniMax H3", "Tela", "本地部署", "量化"]
 cover: "/images/minimax-h3-tela-guide/cover.jpg"
-draft: false
 pinned: false
 ---
 
