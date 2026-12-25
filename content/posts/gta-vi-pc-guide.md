@@ -1,27 +1,36 @@
 ---
-title: "在 PC 上运行 GTA VI：准备游戏资源与选择启动器"
+title: "在 PC 上运行 GTA VI，怎么选 VODKA 和 larp-neo？"
 date: 2026-12-26T01:10:00+08:00
-summary: "介绍 Xbox 版游戏资源的准备方法，并对比 VODKA 和 larp-neo 两种 PC 启动方案，附第三方中文图形启动器。"
+summary: "想在图形界面里配好运行库和画质，先用 VODKA。遇到光影或材质问题，再用同一存档对照 larp-neo。"
 tags: ["游戏", "教程", "GTA", "VODKA", "larp-neo"]
+recommend: 100
 cover: "/images/gta-vi-pc-guide/cover.jpg"
 pinned: false
 ---
 
-截至本文写作时，《GTA VI》已于 2026 年 11 月 19 日推出 PS5 和 Xbox Series X|S 版本，尚无官方 PC 版。本文介绍社区启动器运行 Xbox 版资源的相关方法。
+VODKA 在日常场景里通常能跑到 25 FPS 以上，larp-neo 有一次超过了 40 FPS。只看这两个数字，我也会想选后者。但测出 40 FPS 时，镜头正对着地面，GPU 负载很低。拿这一刻和正常游玩比，选不出更快的启动器。
 
-社区在 11 月 23 日发布了约 208 GB 的 Xbox 版资源，之后补充了主程序文件。随后出现了多种面向 Windows 的转译启动器。不同硬件和设置下的画质、帧率差异较大，不能直接据此与 Xbox Series X 作统一比较。
-
-本文介绍两种方案：**VODKA** 提供便携包和图形界面；**larp-neo** 是使用 C++ 重写的核心。先准备两种方案共用的游戏资源，再分别说明安装与设置。文末还介绍一个第三方中文图形启动器。
+**第一次配置，建议先用 VODKA。** 它把目录、运行库状态、画质预设和显存估算放在同一套界面里。已经能进游戏，却发现某个场景光影或材质不对，再试 larp-neo。测试时它在这两项上的表现较稳定，但不保证每个场景都能修好。
 
 ![GTA VI 上 PC 的两条路线：VODKA 与 larp-neo 方案对比](/images/gta-vi-pc-guide/overview-two-routes.png)
 
-*左：VODKA v0.9.1 一体化界面；右：larp-neo Test 15 核心说明*
+## 先看显卡和磁盘空间
 
-## 准备游戏资源
+这两种都是社区方案，运行的是 Xbox 版资源，不是官方 PC 版。两边可以指定同一个游戏目录，启动器和缓存各放各的。试新版本前先备份存档。
 
-两种启动器使用同一份 Xbox 版游戏资源。启动器不包含游戏文件，需要准备约 208 GB 的资源包和 `game_scarlett_master.exe`。
+VODKA v0.9.1 需要 64 位 Windows 10/11、支持 x86-64-v3（含 AVX2）的处理器，以及至少 8 GB 显存的 RTX 或 RX 6000 系列以上显卡。AMD 适配仍在测试。内存和显存建议各有 12 GB，显存只有 8 GB 或 10 GB 就从 Series S 预设开始。
 
-### 资源获取
+游戏资源约 208 GB。第一次运行还要联网装运行库、编译着色器。测试时缓存就占了接近 10 GB，按 `Health` 页的建议，给缓存盘留出至少 20 GB。更多硬件组合可以参考 [Portwatch VI](https://portwatch-vi.xyz/)，别把估算帧率当成实测。
+
+![资源准备目录示意：游戏目录放完整 Xbox 资源和 game_scarlett_master.exe，启动器解压到独立目录](/images/gta-vi-pc-guide/resource-layout.png)
+
+*目录摆放示例：游戏文件和 VODKA 启动器分别放在独立目录。使用 larp-neo 时，可以继续指定同一个游戏目录。*
+
+### 检查游戏目录
+
+根目录里除了资源包，还应该有 `game_scarlett_master.exe`。它不是普通的 Windows 程序，需要靠兼容核心处理 Xbox 系统调用和着色器。
+
+只使用你有权使用的游戏副本。以下是社区分享，文件安全性和完整性没有保证。尤其是单独提供的主程序，来源不明就不要运行。
 
 **1. Xbox 版游戏本体（约 208 GB）**
 
@@ -32,121 +41,75 @@ pinned: false
 magnet:?xt=urn:btih:465d6a0eac381e68ca77115f44f19f0c968b9590&dn=GTA6.Xbox.v1.0.2.1-CYBERLEEK
 ```
 
-> 免责提醒：网盘与磁力均整理自公开社区，不对文件的完整性与安全性作担保，下载运行前请自行甄别。
-
-资源包和主程序可能分开提供。解压后检查游戏根目录：如果已有 `game_scarlett_master.exe`，跳过下面的下载；如果没有，再单独下载：
-
-**2. 主程序 `game_scarlett_master.exe`（仅缺文件时补下）**
+**2. 主程序 `game_scarlett_master.exe`（已有则跳过）**
 
 - [迅雷网盘（可执行文件）](/go/gta-executable) — 提取码：`i8ud`
-- 解压后直接丢进游戏根目录，跟那堆资源包放一块儿就行。
 
-![资源准备目录示意：游戏目录放完整 Xbox 资源和 game_scarlett_master.exe，启动器解压到独立目录](/images/gta-vi-pc-guide/resource-layout.png)
-
-*目录摆放示例：游戏文件和 VODKA 启动器分别放在独立目录。使用 larp-neo 时，可以继续指定同一个游戏目录。*
-
-## 选择启动器
-
-Xbox 版的 `game_scarlett_master.exe` 不是标准 Win32 程序，不能直接在 Windows 中运行。相关启动器通过加载器和高层模拟（HLE）处理 Xbox 系统调用，并将主机着色器转译为 PC 显卡可用的 DXIL，同时调整内存布局和 TLS。
-
-选择时，先检查项目对显卡和处理器的要求，再比较配置方式和功能。
-
-可以查看 [Portwatch VI](https://portwatch-vi.xyz/) 汇总的项目帧率、画面功能、内存和显存需求及常见问题。网站也提供帧率估算工具，但估算结果不等同于实际测试。下载前请到对应 GitHub 仓库的 Releases 查看最新版本，并阅读 README。
-
-例如使用 `larp-more-better` 时，可下载 `LarpMoreBetter-0.8.1.zip` 并解压，运行 `larp-launcher.exe`，再选择游戏目录（包含 `MicrosoftGame.config` 或 `.exe` 的目录）和硬件预设。项目说明中列出了游戏内按 `F10` 调整参数的方式，设置保存在 `lmb.toml`。
-
-## 使用 VODKA
-
-**VODKA** 提供便携包和图形界面。作者实测中，帧率通常在 25 FPS 以上；实际表现取决于硬件和设置。建议内存、显存均有 12 GB。使用 8 GB 或 10 GB 显存的显卡时，可以先选择 Xbox Series S 预设。
-
-便携包包含兼容核心、着色器转译和性能补丁，可通过图形界面配置。部分高级选项较多；一些画质功能依赖 NVIDIA 显卡。首次运行时还需要联网下载运行库。
-
-### 去哪下载
+## 用 VODKA 先跑起来
 
 - 项目主页：[vodka.build](https://vodka.build/)
 - Git 源码仓（已搬迁）：[VODKA Git 仓库](/go/vodka-repo)
-- 官方发布页：[skuza/vodka Releases](/go/vodka-releases)（强烈建议拉最新版；下文截图基于 `v0.9.1`）
-- 国内网盘备用（版本可能慢半拍）：[vodka-win64.zip（迅雷网盘）](/go/vodka-portable) — 提取码：`kvu4`
+- 官方发布页：[skuza/vodka Releases](/go/vodka-releases)（截图基于 `v0.9.1`）
+- 国内网盘备用（版本可能滞后）：[vodka-win64.zip（迅雷网盘）](/go/vodka-portable) — 提取码：`kvu4`
 
-> 建议优先从官方 Releases 下载。使用第三方网盘文件前，请核对来源和文件哈希；不要运行来源不明的整合包。
+优先用项目发布页的版本。把 `vodka-win64.zip` 解压到游戏目录以外的可写文件夹，例如 `F:\GtaLauncher\voka`。确认 `vodka-launcher.exe` 和 `vodka.exe` 在同一层。
 
-硬件门槛方面，官方标出的底线是 Windows 10/11 64 位、支持 AVX2 指令集的处理器（x86-64-v3），外加 8 GB 显存以上的 RTX 显卡或 RX 6000 系以上 A 卡。目前 A 卡适配还挂着实验性标签，N 卡用户体验会顺滑不少。
-
-### 设置目录并安装运行库
-
-| 关键项 | 怎么配 |
-| --- | --- |
-| 启动器放哪 | 把 `vodka-win64.zip` 解压到一个**不在游戏目录里**的独立可写文件夹（比如 `F:\GtaLauncher\voka`），确认 `vodka-launcher.exe` 和 `vodka.exe` 肩并肩躺在同一层 |
-| 游戏指哪 | 打开启动器，进 `SETTINGS → Launcher → Folders → Game`，选定放了 `game_scarlett_master.exe` 的游戏根目录（如 `F:\GTA6v1.0.2.1-CYBERLEEK`） |
-| 其余路径 | `VODKA core` 默认指着同目录的 `vodka.exe` 别动；存档（`Saves and settings`）和着色器缓存（`Shader cache`）让它留在系统用户目录就行，不必费劲搬家 |
-
-- **安装运行库**：保持 `Install runtimes automatically` 开启。首次启动后打开 `SYSTEM → Runtimes`，等待所需组件下载完成。页面会显示组件状态；如果某项安装失败，可单独点击旁边的 `Install` 重试。
-- **预留磁盘空间**：首次运行需要编译着色器。作者测试中，缓存占用接近 10 GB；`Health` 页面建议缓存盘至少预留 20 GB。运行库安装完成后，在 `Graphics` 选择 Series X 或 Series S 档位和性能预设，再到 `Display` 设置分辨率与帧率上限。
-
-### 配置页面
-
-**Launcher 设置**：在 `SETTINGS → Launcher` 中选择语言、字号和主题，并设置是否自动安装运行库、进入游戏后是否最小化。`Folders` 中可以设置游戏和启动器目录。
+在 `SETTINGS → Launcher → Folders → Game` 选游戏根目录。`VODKA core` 保持指向同目录的 `vodka.exe`。打开 `Install runtimes automatically`，到 `SYSTEM → Runtimes` 检查进度，失败的组件点 `Install` 重试。
 
 ![VODKA 启动器设置：界面语言、主题、运行时自动安装与游戏时最小化](/images/gta-vi-pc-guide/voka-launcher-settings.png)
 
-**Graphics 设置**：提供 Series X、Series S、PS5 Pro 档位，以及 Max FPS、Performance、Balanced、Quality 性能预设。修改预设中的细分参数后，预设名称会变为 Custom。
+### 第一次只调画质预设和分辨率
+
+在 Graphics 选 Series X 或 Series S 和性能预设，先看预计显存占用。手动改过细项，预设会显示为 Custom。
 
 ![VODKA Graphics 设置：Series X、Custom 预设、DLSS Quality 与显存估算](/images/gta-vi-pc-guide/voka-graphics-settings.png)
 
-**Display 设置**：可设置窗口模式、宽高比、分辨率、垂直同步、帧率上限和帧间隔平滑，也可以开启 HDR 或修改 `F9`（性能监控）和 `F10`（游戏内调参菜单）快捷键。
+在 Display 设分辨率和帧率上限。图中是 2560×1440、上限 60 FPS，不代表实际跑到了 60 帧。
 
 ![VODKA Display 设置：无边框、2560×1440、关闭 VSync、60 帧上限与平滑帧间隔](/images/gta-vi-pc-guide/voka-display-settings.png)
 
-**Game 设置**：可设置字幕语言、跳过开场动画、第一人称视角和视野（FOV），并调整雨天反射及动态天气贴图修复选项。
+字幕语言、第一人称视角和雨天反射修正都在 Game 页。要对比两个核心，先别一次改太多选项。
 
 ![VODKA Game 设置：跳过片头、第一人称视角开关和修正项](/images/gta-vi-pc-guide/voka-game-settings.png)
 
-**启动游戏**：设置完成后点击右下角的 `PLAY`。如果还有组件未安装，按钮会显示 `Installing… then starting`。游戏启动后，底栏显示 `Running` 和 `STOP GAME`。
+### 点 PLAY 后卡在哪一步？
+
+看到 `Installing… then starting`，说明还有组件没装完，回 Runtimes 查。底栏变成 `Running` 并出现 `STOP GAME`，说明进程已经启动。
 
 ![VODKA 启动器底栏显示 Running 和 STOP GAME，表示游戏已经启动](/images/gta-vi-pc-guide/voka-running.png)
 
-**首次启动**：游戏会显示 `Compiling shaders` 并编译着色器。首次编译可能需要较长时间；后续启动会使用已生成的缓存。
+出现 `Compiling shaders` 就是在编译着色器，第一次会久些。等编译结束，再用 `F9` 看帧率，`F10` 调参数。
 
 ![VODKA 首次启动时的 Compiling shaders 着色器编译画面](/images/gta-vi-pc-guide/voka-startup.webp)
 
-## 使用 larp-neo
+## 画面有问题，再对照 larp-neo
 
-`larp-neo` 是使用 C++ 重写的核心，重点是渲染准确度。作者测试中，光影和材质表现较稳定；不同版本和硬件下的结果可能不同。
-
-作者测试中，在 GPU 负载较低的场景（例如视角朝向地面）帧率超过 40 FPS。这个结果不代表所有场景。项目仍处于 Test 预发布阶段，目前没有官方图形启动器。
-
-### 去哪下载
+larp-neo 是用 C++ 重写的兼容核心。本文用的是预发布版 Test 15。按显卡厂商选 FULL 包，用同一版本的清单核对 SHA-256。
 
 - 官方仓库：[larpcity/larpcity-neo](/go/larpneo-repo)
-- 发布页（Releases）：[LarpNeo releases](/go/larpneo-releases)（照例挑最新一版下；我写这篇时实测的是 Test 15：`neo-t15`）
+- 发布页（Releases）：[LarpNeo releases](/go/larpneo-releases)（测试版本：`neo-t15`）
 - N 卡完整包：[下载 Windows NVIDIA FULL 包](/go/larpneo-nvidia)
 - A 卡完整包：[下载 Windows AMD FULL 包](/go/larpneo-amd)
 - N 卡哈希校验：[sha256.txt](/go/larpneo-sha256-nvidia)
 - A 卡哈希校验：[sha256-amd.txt](/go/larpneo-sha256-amd)
 - 官方配置手册：[LarpCity Neo 指南 PDF](/go/larpneo-guide)
 
-### 安装与更新
+把新版本解压到单独目录，保留旧版和缓存，方便退回。按包里的 `NEO-GUIDE.html` 或上面的手册安装运行库。游戏内同样用 `F9` 看帧率、`F10` 打开菜单。
 
-根据显卡选择对应的 FULL 压缩包，下载后核对 SHA-256。更新时将新版本解压到单独目录，不要覆盖旧版；保留旧目录和着色器缓存，便于回退。运行库和设置步骤见压缩包中的 `NEO-GUIDE.html` 或项目指南 PDF。游戏内可用 `F9` 查看帧率、`F10` 打开菜单。实验性选项建议逐项调整。
+### 想用中文界面切换核心
 
-### 使用第三方图形启动器 LarpNeoLauncher
-
-`larp-neo` 目前没有官方图形界面。作者使用 C# / WPF（.NET 8）制作了第三方中文图形启动器 **LarpNeoLauncher**，用于切换核心版本、设置分辨率和调整其他启动选项。
-
-这是作者个人维护的第三方工具，与 larp-neo 官方无关。它提供游戏启动、画质和性能设置、启动参数、键鼠映射、显示工具和在线更新，并支持多个核心版本、共享存档和按需安装运行库。
+larp-neo 没有官方图形界面。我用 C# / WPF（.NET 8）做了一个第三方启动器 **LarpNeoLauncher**，可以切换核心、设置分辨率和键鼠映射、共用存档。它由我个人维护，和 larp-neo 官方无关。
 
 ![LarpNeoLauncher 开始游戏页：Series X / Series S、输入方式、常用画面设置与当前设备](/images/gta-vi-pc-guide/larpneo-play.png)
 
-*LarpNeoLauncher v1.4.5 主界面：常用主机档位和画面开关直接铺在首页，左侧切其他功能页*
-
-#### 获取地址（第三方开源）
-
 - 项目仓库：[LarpNeoLauncher 发布仓库](/go/larpneo-launcher-repo)
-- 官方 Releases：[LarpNeoLauncher Releases](/go/larpneo-launcher-releases)（上图版本为 `v1.4.5`）
+- 启动器发布页：[LarpNeoLauncher Releases](/go/larpneo-launcher-releases)（上图版本为 `v1.4.5`）
 - 国内网盘备用（更新可能略晚）：[LarpNeoLauncher 便携版（迅雷网盘）](/go/larpneo-launcher-portable) — 提取码：`p46w`
 
-建议从 GitHub Releases 下载最新版。压缩包只包含启动器和说明文档，不包含核心、运行库或游戏文件。首次启动时按向导下载所需核心和运行库，再选择已准备好的游戏目录。
+压缩包只含启动器和说明文档，不含核心、运行库或游戏。首次启动按向导下载组件，再选择已有的游戏目录。
 
----
+## 用同一段路比较
 
-简单来说：需要图形界面和便携包，可选 VODKA；想尝试 C++ 重写核心，可选 larp-neo。larp-neo 也可以搭配第三方图形启动器 LarpNeoLauncher。实际性能和画面表现取决于硬件、版本与设置。
+找一个能稳定复现问题的位置，比如一面贴图异常的墙。用同一份存档，固定时间、天气、视角、分辨率和画质，等两边都编译完着色器，再各走一遍相同的路线。
+
+先看那面墙有没有恢复，再看沿路帧率和卡顿。画面修好了，玩起来也顺，换核心才值得。只在镜头朝地时多出几帧，我会继续用原来那套。

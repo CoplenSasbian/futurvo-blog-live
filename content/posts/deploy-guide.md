@@ -1,37 +1,28 @@
 ---
-title: "在自己的域名上部署蜉蝣博客"
+title: "用 GitHub Pages 和 Cloudflare 把蜉蝣部署到自己的域名"
 date: 2026-12-25T21:00:00+08:00
-summary: "从 Fork 模板仓库到配置 GitHub Pages、Cloudflare Worker、D1 和 KV，介绍将蜉蝣博客部署到自定义域名的步骤。"
+summary: "从 Fork 模板到发布第一篇文章，分开验证静态页面、阅读统计和短链，再让 RSS 用上自己的站名和域名。"
 tags: ["部署", "教程"]
+recommend: 52
 cover: "/images/deploy-guide/cover.svg"
 pinned: false
 ---
 
-> 「蜉蝣」将静态文章托管在 GitHub Pages，阅读计数、热门排行和短链跳转由同域名下的 Cloudflare Worker + D1 处理。无需购买服务器。按步骤配置通常需要十五到二十分钟。
+把「蜉蝣」部署到 `blog.example.com`，不用买服务器。GitHub Pages 托管文章，Cloudflare Worker 只处理 `/api/*` 和 `/go/*`。所以，**首页能打开，只能说明静态页面已经发布**。还要试一次阅读统计和短链，才能知道两条路由有没有配对。
 
-为了方便对照，下文统一拿 `blog.example.com` 当博客访问域名，`example.com` 当托管在 Cloudflare 的主域名，`<your-github-username>` 代表你的 GitHub 账号名。操作时请替换为你自己的信息。
+先准备 GitHub 和 Cloudflare 账号，把主域名 `example.com` 的 DNS 交给 Cloudflare 管理，本地装好 Git、Node.js 22 LTS 和 npm。配置约需 15–20 分钟，DNS 生效和证书签发可能要另外等。下文的域名和 `<your-github-username>` 都换成你自己的。
 
-## 准备工作
+## 1. Fork 模板，启用 GitHub Pages
 
-- 一个 GitHub 账号；
-- 一个 Cloudflare 账号，并且主域名已经迁入 Cloudflare（NS 记录由 Cloudflare 接管）；
-- 本地装好 Node.js 22 LTS 与 npm。
-
-## 第一步：Fork 模板并运行 Actions
-
-打开模板仓库主页，点右上角的 **Fork**，先在自己名下复刻一份。
+打开 [蜉蝣模板仓库](https://github.com/CoplenSasbian/futurvo-blog)，点右上角的 **Fork**，保留仓库名 `futurvo-blog`。
 
 ![GitHub 上 Fork 模板仓库](/images/deploy-guide/step-01-fork.png)
 
-*图 1：Fork 一份仓库到自己账号下*
-
-出于安全策略，GitHub 默认会冻结 Fork 仓库里的自动工作流。切到仓库顶部的 **Actions** 标签页，点一下绿色的确认按钮把 workflows 打开。
+进入自己的仓库，在 **Actions** 页确认启用工作流。再到 **Settings → Pages → Build and deployment**，把 **Source** 设为 **GitHub Actions**。模板已经有发布流程，不用再建一个。
 
 ![在 Actions 页面启用工作流](/images/deploy-guide/step-02-enable-actions.png)
 
-*图 2：手动运行 Actions 工作流*
-
-打开之后，往后每次向 `main` 分支推代码，测试与 Pages 部署都会自动跟进。现在把仓库拉到本地装好依赖：
+把仓库拉到本地，安装依赖：
 
 ```bash
 git clone https://github.com/<your-github-username>/futurvo-blog.git
@@ -39,15 +30,15 @@ cd futurvo-blog
 npm ci
 ```
 
-## 第二步：设置自定义域名
+## 2. 在 GitHub 和仓库里填好域名
 
-打开 `site/public/CNAME`，把里头的内容改成你打算用的博客域名（比如 `blog.example.com`）。站名、简介和作者署名保存在 Cloudflare KV 中，部署完成后可在后台设置。
+先在 **Settings → Pages → Custom domain** 填入 `blog.example.com` 并保存，再去配置 DNS。按 [GitHub 的自定义域名说明](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)，用自定义 Actions 发布时，仓库里的 `CNAME` 文件不能代替这一步。
 
-顺带一提：写文章插站内链接时，尽量写成 `/archive.html` 这类相对路径，哪天心血来潮换域名也不用翻旧账。前端调统计接口同样默认走同源相对路径，不用填任何 API 地址。
+本地的 `site/public/CNAME` 也要改，文件里只写一行 `blog.example.com`，不带 `https://`。构建脚本用它确定站点地址，并从这个域名读取站名和简介。
 
-## 第三步：创建 D1 和 KV，并部署 Worker
+## 3. 创建 D1 和 KV，配置 Worker
 
-回到项目根目录，登录 Cloudflare CLI，然后创建 D1 数据库和 KV 命名空间：
+在仓库根目录执行以下命令。D1 存阅读量和短链等数据，KV 存站点信息和后台会话。
 
 ```bash
 npx wrangler login
@@ -57,9 +48,7 @@ npx wrangler kv namespace create SITE_KV
 
 ![终端里创建 D1 数据库](/images/deploy-guide/step-03-d1.png)
 
-*图 3：记下终端回显里的 `database_id`*
-
-将刚才生成的 `database_id` 和 KV `id` 填入 `worker/wrangler.jsonc`，并将路由域名、Zone 和允许的来源改为你自己的值：
+记下 D1 的 `database_id` 和 KV 的 `id`。打开 `worker/wrangler.jsonc`，按下面的示例修改对应字段，保留原有的 `name`、`main` 和 `compatibility_date`。
 
 ```jsonc
 {
@@ -84,14 +73,13 @@ npx wrangler kv namespace create SITE_KV
 }
 ```
 
-配置时请检查以下几项：
+`DB` 和 `SITE_KV` 是代码使用的绑定名，不要改。`zone_name` 填 Cloudflare 管理的主域名，`pattern` 才写完整的博客域名。`ALLOWED_ORIGINS` 要带协议，多个地址用英文逗号分隔。
 
-- **绑定名别乱改**：数据库 `binding` 必须叫 `DB`，KV 必须叫 `SITE_KV`，Worker 代码里是按名字直取的。
-- **主域名与子域名分清**：`zone_name` 只填顶层主域名 `example.com`，千万别带上 `blog.`；完整的子域名路径写在 `pattern` 里。
-- **只拦接口，别拦整站**：`routes` 只挂 `/api/*` 和 `/go/*` 两条就够了。**不要**给博客域名绑 Worker 自定义域，也别写 `blog.example.com/*`，不然连正常的静态文章页都会被 Worker 截胡。
-- **白名单协议要写全**：`ALLOWED_ORIGINS` 用英文逗号隔开，线上域名务必带上 `https://`。
+只给 Worker 配这两条路由。写成 `blog.example.com/*` 或把整个博客域名绑定为 Worker 自定义域，文章请求也会交给 Worker，反而到不了 Pages。
 
-核对无误后，跑完表结构迁移、发布 Worker，再设一把后台登录口令：
+## 4. 迁移数据库，发布 Worker
+
+`--local` 只建本地表，线上还要执行 `--remote`。部署后按提示设置后台口令 `ADMIN_TOKEN`，不要把口令写进仓库。
 
 ```bash
 cd worker
@@ -108,27 +96,15 @@ cd ..
 
 ![Wrangler 部署 Worker 成功](/images/deploy-guide/step-04-worker-deploy.png)
 
-*图 4：终端打印出 `/api/*` 和 `/go/*` 两条路由即告成功*
+## 5. 配置 DNS，推送静态站点
 
-## 第四步：去 Cloudflare 配一条 DNS
-
-打开 Cloudflare 控制台，点进主域名 `example.com`，在 **DNS → Records** 里点 **Add record** 添一条解析：
-
-- **类型**：`CNAME`
-- **名称**：`blog`
-- **目标**：`<your-github-username>.github.io`
-- **代理状态**：**Proxied（点亮那朵橙色云）**
-- **TTL**：`Auto`
+在 Cloudflare 打开 `example.com`，进入 **DNS → Records → Add record**。添加一条 `CNAME`，名称填 `blog`，目标填 `<your-github-username>.github.io`，不带仓库名。TTL 选 `Auto`。
 
 ![Cloudflare DNS 添加 CNAME 记录](/images/deploy-guide/step-05-dns.png)
 
-*图 5：指向 GitHub Pages 域名，并务必开启橙色云代理*
+首次绑定时，可以先用 **DNS only**，等 GitHub Pages 完成域名检查并签发证书，再切到 **Proxied**（橙色云）。[Worker 路由要求请求经过 Cloudflare](https://developers.cloudflare.com/workers/configuration/routing/routes/)。如果一直保持灰色云，文章能看，统计和短链却用不了。源站证书生效后，建议使用 [Full (strict)](https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/full-strict/)。
 
-请将代理状态设为**已代理**（橙色云）。如果设为仅 DNS（灰色云），请求不会经过 Cloudflare，`/api/*` 和 `/go/*` 路由将无法生效。其他请求会转发到 GitHub Pages。建议将 SSL/TLS 加密模式设为 **Full (strict)**，避免重定向问题。
-
-## 第五步：推送代码并检查网站
-
-把刚才改好的 `CNAME` 和 `wrangler.jsonc` 一并提交推送：
+回到仓库根目录，确认没有把口令或其他无关文件放进提交，再推送：
 
 ```bash
 git add -A
@@ -136,41 +112,35 @@ git commit -m "Configure my blog"
 git push origin main
 ```
 
-切回 GitHub 仓库的 **Actions** 页面盯着看一眼，等 `CI` 和 `Deploy Pages` 两个任务双双亮绿钩，静态页面就已经在路上了。
-
 ![GitHub Actions 中 CI 与 Deploy Pages 都成功](/images/deploy-guide/step-06-actions.png)
 
-*图 6：CI 与 Deploy Pages 全部跑通*
+在 **Actions** 页看 `CI` 和 `Deploy Pages` 的结果。前者跑检查和测试，后者发布静态站点。以后推文章到 `main` 就会自动发布，改了 Worker 代码则要另跑 `npm run worker:deploy`。
 
-在浏览器打开 `https://blog.example.com`，确认首页能够正常显示：
+## 6. 分别检查首页、统计和短链
+
+打开 `https://blog.example.com`，从首页点进一篇文章，看看阅读数能否显示。
 
 ![部署完成后的博客首页](/images/deploy-guide/step-07-live.png)
 
-*图 7：新站正式开张*
-
-再开终端敲两条 `curl`，探一探同源 API 和短链跳转通没通：
+再用两条命令分别检查 Worker 和短链：
 
 ```bash
 curl https://blog.example.com/api/v1/health
 # {"ok":true,"service":"futurvo-blog-views","version":"1"}
 
-curl -I https://blog.example.com/go/example-link
+curl -sS -D - -o /dev/null https://blog.example.com/go/example-link
 # HTTP/2 200
 ```
 
-只要健康检查正常吐出 JSON，且文章页里的阅读数和侧栏热榜能顺利刷出来，前后端就算彻底握手成功了。
+第一条返回 `ok: true`，说明 Worker 可以查询 D1。第二条用 GET 请求短链提示页，预期返回 `200`。不要用 `curl -I`，它发的是 HEAD 请求。用浏览器打开 `/go/example-link`，点「继续访问」才会跳转并计数。
 
-## 第六步：在后台设置站点信息
+## 7. 保存站名，再构建一次 RSS
 
-浏览器访问 `https://blog.example.com/admin.html`（一个同样托管在 Pages 上的轻量后台），输入第三步设好的 `ADMIN_TOKEN` 登录。Worker 验证通过后会发一枚有效期 8 小时的会话令牌。在表单里填好你的博客标题、一句话简介、作者名和正式网址，点保存——数据落入 KV 后，前台页面调 `GET /api/v1/site` 就能立刻读到。
+打开 `https://blog.example.com/admin.html`，用第 4 步设置的 `ADMIN_TOKEN` 登录。会话有效期为 8 小时。填好标题、简介、作者和带 `https://` 的正式网址，保存后打开 `/api/v1/site` 核对。
 
-后台侧边栏还提供三个管理面板：
+第一次发布时，KV 里还没有站名。浏览器能重新读取站点信息，已经生成的 HTML、RSS 和站点地图却不会跟着改。去 **Actions → Deploy Pages → Run workflow**，选 `main` 再构建一次。打开 `/rss.xml`，检查文章链接是否指向自己的域名。
 
-- **操作日志**：每一次登录尝试、登出和改配置都会记入 D1 的 `admin_logs` 表，连带留存来源 IP、Cloudflare 识别的地区、UA 和变更摘要，方便查账。
-- **热度管理**：每篇文章和标签都拆了「真实阅读数」和「展示阅读数」两列——真实列只读，读者每看一次两列同步加一，而前台榜单按展示列排。你可以在这儿搜文章、按标签筛、手动微调展示热度，或者在刚搭站时点一下「随机填充假数据」看看排版效果。
-- **访客统计**：看一眼独立访客与总浏览量，底下按分页列出指纹去重后的来访记录（IP、归属地、访问频次及最近看过的页面）。
-
-也可以通过命令行请求设置站点信息：
+如果想用命令行设置，同样先登录，再用返回的临时令牌保存：
 
 ```bash
 # 1. 拿 ADMIN_TOKEN 换一枚临时会话 token
@@ -186,30 +156,26 @@ curl -X PUT https://blog.example.com/api/v1/admin/site \
   -d '{"title":"<站点标题>","description":"<站点描述>","author":"<作者>","url":"https://blog.example.com"}'
 ```
 
-每次 GitHub Actions 跑构建时，会自动拉一次 `/api/v1/site`，把标题和简介静态烘焙进 HTML、RSS 与 sitemap 里；同时浏览器打开页面时也会动态拉取刷新，所以平时在后台改个签名，保存后直接刷网页就能生效。
+后台的「短链映射」可以直接改跳转地址，不必重新部署。「热度管理」能改展示值，真实阅读量只读。排查访问问题时可以看「访客统计」和「操作日志」，两处都会记录 IP 等信息。
 
-## 本地编写文章和调试
+## 写第一篇文章
 
-平时写新稿子或改样式，推上线前可以在本地起一整套联调环境。在项目根目录跑：
+照着 `content/posts/welcome.md` 新建一篇 Markdown。还不想发布就放在 `content/drafts/`，写好后移到 `content/posts/`。图片按文件名分目录，例如这篇教程的图片放在 `content/images/deploy-guide/`，正文里写 `/images/deploy-guide/step-01-fork.png`。站内链接也可以直接写 `/archive.html`。
+
+在仓库根目录启动预览：
 
 ```bash
 npm run dev
 ```
 
-脚本会先在本地 SQLite 里跑完 D1 迁移，接着把本地 Worker（`http://127.0.0.1:8787`）和 Astro 开发服（`http://localhost:4321`）一块儿拉起来，自动把 `/api` 与 `/go` 代理过去——跟线上一样走同源请求，完全不用折腾环境变量。写完了按一下 `Ctrl+C`，前后端两个进程会干干净净一并退出。
+打开 `http://localhost:4321`。脚本会迁移本地 D1，并把 `/api` 和 `/go` 转发到 `http://127.0.0.1:8787`。只在本地试用时，`database_id` 也要填，可以先用合法的 UUID 占位。按 `Ctrl+C` 停止预览。推送前可用 `npm test` 和 `npm run build` 分别检查测试和构建。
 
-注意第一次在本地跑之前，`worker/wrangler.jsonc` 里的 `database_id` 也得有值（纯本地玩玩的话，随便填一串合法的 UUID 占位就能跑）。想单跑单元测试或静态构建，分别敲 `npm test` 和 `npm run build` 即可。
+## 部署后排错
 
-## 常见问题
-
-| 遇到的状况 | 先查哪里 |
+| 现象 | 先查哪里 |
 | --- | --- |
-| 请求 `/api/...` 报 404，或者吐出一整页 HTML | 确认 Worker 已部署，Routes 分别绑定到 `blog.example.com/api/*` 和 `/go/*`，`zone_name` 未添加前缀，DNS 记录已启用代理；同时确认博客域名未绑定 Worker 自定义域 |
-| 接口报 403 `ORIGIN_NOT_ALLOWED` | 核对 `ALLOWED_ORIGINS` 是否包含浏览器地址栏中的协议、域名和端口 |
-| 网页标题或简介还是空的、没刷新 | 去 `/admin.html` 确认点过保存；刚建站第一次推代码时若 Worker 还没发上去，等配好后重跑一次 Actions 构建即可烘焙进静态页 |
-| 访问 `/go/xxx` 短链返回 404 | 翻一下 `worker/src/links.json` 里有没有这个 key、命名符不符合 slug 规范；改完 `links.json` 记得重跑一遍 `npm run worker:deploy` |
-| 推了新文章但线上首页没动静 | 在 GitHub Actions 中检查 `Deploy Pages` 是否报错。若只是 CDN 缓存尚未更新，可等待一两分钟，或手动重新运行工作流 |
-
-## 在文章中添加图片
-
-推荐按文章文件名（slug）分目录归置图片，统一丢在 `content/images/<文章 slug>/` 底下。例如，这篇教程的截图保存在 `content/images/deploy-guide/`。在 Markdown 中使用 `/images/deploy-guide/step-01-fork.png` 引用图片。按文章 slug 分目录可以避免文件重名。
+| `/api/...` 返回 404 或一整页 HTML | 检查 DNS 是否已代理、Worker 是否部署，以及两条路由的域名和 `zone_name`。 |
+| 403 `ORIGIN_NOT_ALLOWED` | `ALLOWED_ORIGINS` 要与浏览器的协议、域名和端口一致。 |
+| 标题或简介还是空的 | 先看 `/api/v1/site`。有数据就重跑 `Deploy Pages`，没有就回后台检查保存结果。 |
+| `/go/xxx` 返回 404 | 先查后台是否停用了同名短链，再查 `worker/src/links.json`。名称用小写字母、数字和连字符；改文件后要重新部署 Worker。 |
+| 推送后看不到文章 | 确认稿件已移出 `content/drafts/`，再看 `Deploy Pages` 是否成功。若是 CDN 缓存，等一两分钟再刷新。 |

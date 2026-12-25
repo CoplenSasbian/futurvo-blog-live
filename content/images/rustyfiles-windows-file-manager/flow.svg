@@ -2,30 +2,30 @@
 <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1020"/><stop offset=".58" stop-color="#111827"/><stop offset="1" stop-color="#071b2b"/></linearGradient><radialGradient id="glow" cx=".86" cy=".18" r=".72"><stop offset="0" stop-color="#22d3ee" stop-opacity=".28"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#94a3b8" stroke-opacity=".11"/></pattern><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L8,3 L0,6 Z" fill="#64748b"/></marker></defs>
 <rect width="1200" height="675" fill="url(#bg)"/><rect width="1200" height="675" fill="url(#glow)"/><rect width="1200" height="675" fill="url(#grid)"/>
 <g font-family="Segoe UI, Microsoft YaHei, sans-serif"><text x="72" y="82" fill="#22d3ee" font-size="21" font-weight="700" letter-spacing="3">RUSTYFILES · FILE MANAGER</text>
-<text x="72" y="136" fill="#f8fafc" font-size="46" font-weight="750">双栏、预览、压缩包与回退流程</text>
-<text x="72" y="178" fill="#cbd5e1" font-size="23">本文基于官方资料整理，未在 Windows 本机完成实机验证</text></g>
+<text x="72" y="136" fill="#f8fafc" font-size="46" font-weight="750">用 rustyfiles 比较目录并核对新副本</text>
+<text x="72" y="178" fill="#cbd5e1" font-size="23">目录对比筛出差异，逐字节校验只检查本次复制的文件。</text></g>
 <rect x="35" y="275" width="190" height="120" rx="15" fill="#0f172a" stroke="#334155" stroke-width="2"/>
 <rect x="35" y="275" width="6" height="120" rx="3" fill="#22d3ee"/>
-<text x="53" y="329" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">下载校验</text>
-<text x="53" y="355" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">Setup / Portable</text>
+<text x="53" y="329" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">打开双栏</text>
+<text x="53" y="355" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">Ctrl + Shift + D</text>
 <line x1="225" y1="335" x2="270" y2="335" stroke="#64748b" stroke-width="3" marker-end="url(#arrow)"/>
 <rect x="270" y="275" width="190" height="120" rx="15" fill="#0f172a" stroke="#334155" stroke-width="2"/>
 <rect x="270" y="275" width="6" height="120" rx="3" fill="#22d3ee"/>
-<text x="288" y="329" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">安装首次运行</text>
-<text x="288" y="355" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">标签页与设置</text>
+<text x="288" y="329" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">比较目录</text>
+<text x="288" y="355" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">Shift + F2</text>
 <line x1="460" y1="335" x2="505" y2="335" stroke="#64748b" stroke-width="3" marker-end="url(#arrow)"/>
 <rect x="505" y="275" width="190" height="120" rx="15" fill="#0f172a" stroke="#334155" stroke-width="2"/>
 <rect x="505" y="275" width="6" height="120" rx="3" fill="#22d3ee"/>
-<text x="523" y="329" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">双栏与预览</text>
-<text x="523" y="355" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">DirectLook 与搜索</text>
+<text x="523" y="329" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">核对方向</text>
+<text x="523" y="355" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">不要覆盖新版</text>
 <line x1="695" y1="335" x2="740" y2="335" stroke="#64748b" stroke-width="3" marker-end="url(#arrow)"/>
 <rect x="740" y="275" width="190" height="120" rx="15" fill="#0f172a" stroke="#334155" stroke-width="2"/>
 <rect x="740" y="275" width="6" height="120" rx="3" fill="#22d3ee"/>
-<text x="758" y="329" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">压缩包与复制</text>
-<text x="758" y="355" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">归档 复制引擎</text>
+<text x="758" y="329" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">开启校验</text>
+<text x="758" y="355" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">逐字节检查</text>
 <line x1="930" y1="335" x2="975" y2="335" stroke="#64748b" stroke-width="3" marker-end="url(#arrow)"/>
 <rect x="975" y="275" width="190" height="120" rx="15" fill="#0f172a" stroke="#334155" stroke-width="2"/>
 <rect x="975" y="275" width="6" height="120" rx="3" fill="#22d3ee"/>
-<text x="993" y="329" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">未实测边界</text>
-<text x="993" y="355" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">回退与卸载</text>
+<text x="993" y="329" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">复制差异项</text>
+<text x="993" y="355" fill="#e2e8f0" font-size="20" font-family="Segoe UI, Microsoft YaHei, sans-serif">Shift + F5</text>
 </svg>
