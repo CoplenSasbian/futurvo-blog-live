@@ -27,7 +27,7 @@
 
 要是你也看上了这套清爽的博客底子，想在自己的域名上搭一个同款：
 
-- 可以直接翻阅站内的实战教程：[《部署指南：把蜉蝣部署到你的域名》](/page/deploy-guide.html)；
+- 可以直接翻阅站内的实战教程：[《部署指南：把蜉蝣部署到你的域名》](/page/a3ca0b5eea21.html)；
 - 干净的开源模板仓库单独维护在 GitHub：[CoplenSasbian/futurvo-blog](https://github.com/CoplenSasbian/futurvo-blog)（包含完整的部署说明与源码）。
 
 ## 订阅与声明
