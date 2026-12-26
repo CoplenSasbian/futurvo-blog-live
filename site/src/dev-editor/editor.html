@@ -31,12 +31,26 @@
     .btn:hover { border-color:#475569; }
     .btn.primary { background:var(--accent); border-color:var(--accent); color:#082f49; font-weight:700; }
     .btn:disabled { opacity:.45; cursor:not-allowed; }
-    #editor { flex:1; width:100%; min-height:0; resize:none; padding:18px; border:1px solid var(--line); border-radius:12px; background:#0a0f1c; color:#e2e8f0; font-family: ui-monospace, SFMono-Regular, Consolas, 'Cascadia Code', monospace; font-size:14px; line-height:1.7; outline:none; tab-size:2; }
+    .editor-grid { flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; }
+    #editor { width:100%; height:100%; min-height:0; resize:none; padding:18px; border:1px solid var(--line); border-radius:12px; background:#0a0f1c; color:#e2e8f0; font-family: ui-monospace, SFMono-Regular, Consolas, 'Cascadia Code', monospace; font-size:14px; line-height:1.7; outline:none; tab-size:2; }
+    .preview-pane { min-height:0; display:flex; flex-direction:column; border:1px solid var(--line); border-radius:12px; background:#0a0f1c; overflow:hidden; }
+    .preview-head { padding:8px 14px; border-bottom:1px solid var(--line); color:var(--muted); font-size:12px; background:#0f172a; }
+    .preview { flex:1; min-height:0; overflow:auto; padding:18px 20px; color:#e2e8f0; font-size:14px; line-height:1.75; }
+    .preview h1, .preview h2, .preview h3 { line-height:1.3; margin:1.2em 0 .5em; color:#f8fafc; }
+    .preview h1 { font-size:1.6em; } .preview h2 { font-size:1.35em; } .preview h3 { font-size:1.15em; }
+    .preview p { margin:.7em 0; } .preview a { color:#38bdf8; } .preview img { max-width:100%; height:auto; border-radius:8px; }
+    .preview pre { overflow:auto; padding:12px; border-radius:8px; background:#020617; border:1px solid var(--line); }
+    .preview code { font-family: ui-monospace, Consolas, monospace; font-size:.9em; } .preview :not(pre) > code { background:#1e293b; padding:2px 5px; border-radius:4px; }
+    .preview blockquote { margin:.8em 0; padding:.2em 1em; border-left:3px solid #38bdf8; color:#94a3b8; }
+    .preview table { border-collapse:collapse; width:100%; margin:.8em 0; } .preview th, .preview td { border:1px solid var(--line); padding:6px 8px; } .preview ul, .preview ol { padding-left:1.4em; }
+    @media (max-width: 1100px) { .editor-grid { grid-template-columns:1fr; grid-template-rows:minmax(0,1fr) minmax(0,1fr); } }
     #editor:focus { border-color:#38bdf8; box-shadow:0 0 0 3px rgba(56,189,248,.12); }
     .sidebar { min-height:0; display:flex; flex-direction:column; gap:10px; padding:14px; border-left:1px solid var(--line); background:var(--panel2); }
     .side-head { display:flex; align-items:baseline; justify-content:space-between; }
     .side-head h2 { margin:0; font-size:15px; }
     .side-head span { color:var(--muted); font-size:12px; }
+    .side-actions { display:flex; align-items:center; gap:8px; }
+    .btn.small { padding:4px 8px; font-size:12px; }
     #search { width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:9px; background:#0b1220; color:var(--ink); outline:none; font-size:13px; }
     #search:focus { border-color:#38bdf8; }
     .filters { display:flex; gap:6px; }
@@ -63,12 +77,15 @@
     <section class="editor-pane">
       <div class="editor-head">
         <div class="current"><strong id="current-file">未选择文章</strong><span id="dirty" class="dirty" hidden>未保存</span></div>
-        <div class="actions"><button id="reload" class="btn" type="button">重新加载</button><button id="save" class="btn primary" type="button">保存 Ctrl+S</button></div>
+        <div class="actions"><button id="move" class="btn" type="button" hidden>发布</button><button id="reload" class="btn" type="button">重新加载</button><button id="save" class="btn primary" type="button">保存 Ctrl+S</button></div>
       </div>
-      <textarea id="editor" spellcheck="false" placeholder="从右侧选择一篇文章，或搜索标题 / slug / 标签…"></textarea>
+      <div class="editor-grid">
+        <textarea id="editor" spellcheck="false" placeholder="从右侧选择一篇文章，或搜索标题 / slug / 标签…"></textarea>
+        <div class="preview-pane"><div class="preview-head">实时预览</div><div id="preview" class="preview"></div></div>
+      </div>
     </section>
     <aside class="sidebar">
-      <div class="side-head"><h2>文章</h2><span id="count"></span></div>
+      <div class="side-head"><h2>文章</h2><div class="side-actions"><span id="count"></span><button id="new-post" class="btn small" type="button">新建文章</button></div></div>
       <input id="search" type="search" placeholder="搜索标题、slug、标签…" autocomplete="off" />
       <div class="filters"><button type="button" data-filter="all" class="active">全部</button><button type="button" data-filter="posts">已发布</button><button type="button" data-filter="drafts">草稿</button></div>
       <div id="list" class="list"></div>
@@ -78,7 +95,11 @@
     const state = { posts: [], current: null, dirty: false, filter: 'all', query: '' };
     const $ = (id) => document.getElementById(id);
     const editor = $('editor');
+    const preview = $('preview');
     const list = $('list');
+    const moveButton = $('move');
+    let previewTimer = 0;
+    let previewSeq = 0;
     function setStatus(message, type) { const el = $('status'); el.textContent = message; el.className = 'status' + (type ? ' ' + type : ''); }
     function renderList() {
       const q = state.query.trim().toLowerCase();
@@ -106,6 +127,88 @@
         list.append(button);
       }
     }
+    async function renderPreview() {
+      if (!state.current) { preview.innerHTML = ''; return; }
+      const seq = ++previewSeq;
+      try {
+        const response = await fetch('/__editor/api/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: editor.value }) });
+        const data = await response.json();
+        if (seq !== previewSeq) return;
+        if (!response.ok) throw new Error(data.error || '预览失败');
+        preview.innerHTML = data.html;
+      } catch (error) {
+        if (seq !== previewSeq) return;
+        preview.textContent = '预览失败：' + (error instanceof Error ? error.message : String(error));
+      }
+    }
+    function schedulePreview() {
+      window.clearTimeout(previewTimer);
+      previewTimer = window.setTimeout(() => { void renderPreview(); }, 250);
+    }
+    function insertAtCursor(text) {
+      const start = editor.selectionStart;
+      const end = editor.selectionEnd;
+      editor.value = editor.value.slice(0, start) + text + editor.value.slice(end);
+      const position = start + text.length;
+      editor.selectionStart = editor.selectionEnd = position;
+      editor.focus();
+      editor.dispatchEvent(new Event('input'));
+    }
+    async function uploadImageFile(file) {
+      if (!state.current) { setStatus('请先选择文章', 'error'); return; }
+      setStatus('正在保存图片…', '');
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error || new Error('读取图片失败'));
+        reader.readAsDataURL(file);
+      });
+      const response = await fetch('/__editor/api/image', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ file: state.current, dataUrl }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+      insertAtCursor('\n![图片](' + data.url + ')\n');
+      setStatus('图片已保存：' + data.url, 'ok');
+    }
+    function updateMoveButton() {
+      if (!state.current) { moveButton.hidden = true; return; }
+      const isDraft = state.current.startsWith('drafts/');
+      moveButton.hidden = false;
+      moveButton.textContent = isDraft ? '发布到 posts' : '退回草稿';
+      moveButton.dataset.to = isDraft ? 'posts' : 'drafts';
+    }
+    async function newPost() {
+      if (state.dirty && !window.confirm('当前文章有未保存修改，确定新建？')) return;
+      const slug = window.prompt('新文章 slug（小写字母、数字、连字符）');
+      if (!slug) return;
+      const title = window.prompt('文章标题');
+      if (!title) return;
+      setStatus('正在创建…', '');
+      try {
+        const response = await fetch('/__editor/api/new', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: slug.trim(), title: title.trim() }) });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+        await loadPosts();
+        await openPost(data.file);
+        setStatus('已创建草稿：' + data.file, 'ok');
+      } catch (error) { setStatus('创建失败：' + (error instanceof Error ? error.message : String(error)), 'error'); }
+    }
+    async function movePost() {
+      if (!state.current) return;
+      if (state.dirty) { const saved = await save(); if (!saved) return; }
+      const to = moveButton.dataset.to;
+      if (!to) return;
+      setStatus(to === 'posts' ? '正在发布…' : '正在退回草稿…', '');
+      try {
+        const response = await fetch('/__editor/api/move', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ file: state.current, to }) });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+        state.current = data.file;
+        $('current-file').textContent = data.file;
+        updateMoveButton();
+        await loadPosts();
+        setStatus(to === 'posts' ? '已发布到 posts' : '已退回 drafts', 'ok');
+      } catch (error) { setStatus('操作失败：' + (error instanceof Error ? error.message : String(error)), 'error'); }
+    }
     async function loadPosts() {
       try {
         const response = await fetch('/__editor/api/posts', { cache: 'no-store' });
@@ -125,21 +228,43 @@
         state.current = file; state.dirty = false;
         editor.value = data.content; editor.disabled = false;
         $('current-file').textContent = file; $('dirty').hidden = true;
+        updateMoveButton();
         renderList(); setStatus('已加载', 'ok');
+        void renderPreview();
       } catch (error) { setStatus(error instanceof Error ? error.message : String(error), 'error'); }
     }
     async function save() {
-      if (!state.current) return;
+      if (!state.current) return false;
       setStatus('正在保存…', '');
       try {
         const response = await fetch('/__editor/api/post', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ file: state.current, content: editor.value }) });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
         state.dirty = false; $('dirty').hidden = true; setStatus('已保存，Astro 会热更新', 'ok');
-      } catch (error) { setStatus('保存失败：' + (error instanceof Error ? error.message : String(error)), 'error'); }
+        void renderPreview();
+        return true;
+      } catch (error) { setStatus('保存失败：' + (error instanceof Error ? error.message : String(error)), 'error'); return false; }
     }
-    editor.addEventListener('input', () => { state.dirty = true; $('dirty').hidden = false; setStatus('有未保存修改', 'warn'); });
+    editor.addEventListener('input', () => { state.dirty = true; $('dirty').hidden = false; setStatus('有未保存修改', 'warn'); schedulePreview(); });
+    editor.addEventListener('paste', (event) => {
+      const items = event.clipboardData?.items || [];
+      const item = [...items].find((entry) => entry.type.startsWith('image/'));
+      if (!item) return;
+      const file = item.getAsFile();
+      if (!file) return;
+      event.preventDefault();
+      void uploadImageFile(file).catch((error) => setStatus('图片保存失败：' + (error instanceof Error ? error.message : String(error)), 'error'));
+    });
+    editor.addEventListener('dragover', (event) => { if ([...(event.dataTransfer?.items || [])].some((item) => item.kind === 'file' && item.type.startsWith('image/'))) event.preventDefault(); });
+    editor.addEventListener('drop', (event) => {
+      const files = [...(event.dataTransfer?.files || [])].filter((file) => file.type.startsWith('image/'));
+      if (files.length === 0) return;
+      event.preventDefault();
+      void (async () => { for (const file of files) { try { await uploadImageFile(file); } catch (error) { setStatus('图片保存失败：' + (error instanceof Error ? error.message : String(error)), 'error'); } } })();
+    });
     $('save').addEventListener('click', () => { void save(); });
+    $('new-post').addEventListener('click', () => { void newPost(); });
+    moveButton.addEventListener('click', () => { void movePost(); });
     $('reload').addEventListener('click', () => { if (state.current) void openPost(state.current); });
     $('search').addEventListener('input', (event) => { state.query = event.target.value; renderList(); });
     document.querySelectorAll('[data-filter]').forEach((button) => { button.addEventListener('click', () => { state.filter = button.dataset.filter; document.querySelectorAll('[data-filter]').forEach((item) => item.classList.toggle('active', item === button)); renderList(); }); });
