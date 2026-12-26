@@ -1,7 +1,7 @@
 ---
-title: "Rust egui 和 GPUI 怎么选：一份可跑的 demo 与公开实测"
+title: "Rust egui、GPUI 和 C++ Qt 横评：同一张 5000 行订单表，谁更适合桌面应用？"
 date: 2026-12-26T12:00:00+08:00
-summary: "egui 和 GPUI 都是 Rust 原生 GUI，但路线不同：egui 是立即模式，GPUI 是 GPU 加速的保留模式。先看同一块重界面的公开实测，再在本机用 egui、GPUI、Qt 各写一个 5000 行订单表格，带排序、状态筛选、行选中和详情面板，记录启动、内存、体积和截图，最后对照 C++ 的 Qt、Dear ImGui、Slint 看怎么选。"
+summary: "同机实测 Windows 桌面订单表：egui 的单文件最小，Qt Widgets 的工作集最低，GPUI 的启动时间最长。再看排序、筛选、详情联动和自定义布局，比较三个框架省下了什么工作，又多了哪些成本。"
 tags:
   - Rust
   - GPUI
@@ -13,15 +13,92 @@ cover: /images/rust-egui-gpui-cpp-gui-demo/cover.svg
 recommend: 92
 ---
 
-Rust 写桌面界面，最近被问得最多的两个名字是 **egui** 和 **GPUI**。前者是立即模式，后者是 Zed 团队做的 GPU 加速保留模式框架。C++ 那边则是 Qt、Dear ImGui、Slint、wxWidgets 这些老面孔。
+如果这张订单表明天就要交给客服，后面还要加列、改筛选、做批量操作，我会选 **Qt Widgets**。如果只是给同事做一个偶尔打开的查单工具，我更愿意发 **egui** 版。至于 **GPUI**，要等到产品需要自己设计一整套交互，表格只是其中一部分，我才愿意为它多写这些界面代码。
 
-这次不靠“感觉流畅”下结论。下面先引用两组公开实测，再给三个在本机跑过的复杂 demo：egui、GPUI、Qt。它们都做一个 5000 行订单表格，带可点击表头排序、状态筛选、行选中、右侧详情和统计卡片。代码可以直接当起点，但性能数字要连同测试条件一起看。
+这三个判断来自同一台 Windows 电脑上的三个程序。它们都显示 5000 笔订单，能按五个字段排序、按状态筛选，选中一行后在右边显示详情。顶部有四张统计卡片，右侧还有金额进度条和状态分布。订单由相同的公式在内存中生成，测试不涉及网络或数据库。
 
-## 先看一组同屏对比：egui vs GPUI
+最有意思的结果是：**占磁盘最少的 egui，打开后工作集最大；随程序分发的文件最多的 Qt，打开后工作集却最小。** 说一个框架“轻”，得先分清是发给同事的包小，还是挂在后台一天占的内存少。
 
-Minko Gechev 在 2026 年 12 月 9 日发了一篇 [Comparing egui and GPUI for a Desktop Music App](https://blog.mgechev.com/2026/12/09/gpui-vs-egui)。他把同一个“歌曲工作室”界面分别用 egui 0.31、GPUI 0.3、Tauri/React DOM 和 WebView canvas 实现。
+## 本机实测：5000 行订单表格
 
-测试界面不是空窗口：主波形、5 条立体声分轨、1440 根波形柱、实时电平表、移动播放头，再加 64 小节十六分音符的 tab 编辑器，1024 列、1536 个以上音符。环境是 Apple M1 Pro、1440×900 @2×、release 模式，10 轮轮转，每轮 120 帧，每个引擎共 1200 帧。
+三版都是 Release 构建，窗口大小相同。启动和内存的中位数取自首次运行之后的三次连续测试。计时从启动 exe 到检测到主窗口句柄，每 10 毫秒检查一次。**这次没有测首帧、连续滚动帧率或点击表头后的响应时间**，因此不能据此给操作流畅度排名。
+
+| 指标 | egui 0.31.1 | GPUI 0.3.0 | Qt 6.8.1 Widgets |
+| --- | ---: | ---: | ---: |
+| 窗口尺寸（含边框和标题栏） | 1196 × 799 | 1196 × 799 | 1196 × 799 |
+| 可执行文件 | 4.7 MB（4,919,808 字节） | 12.4 MB（12,957,696 字节） | 78 KB（79,360 字节） |
+| 运行时文件合计 | 单个 exe（不含系统组件） | 单个 exe（不含系统组件） | 45.79 MB（windeployqt 收集 18 个文件） |
+| 启动到窗口出现（三次原始值） | 190.4 / 143.6 / 143.3 ms | 416.3 / 341.9 / 345.7 ms | 249.3 / 153.4 / 157.4 ms |
+| **启动到窗口出现（中位数）** | 143.6 ms | 345.7 ms | 157.4 ms |
+| 工作集（3 次中位） | 79.2 MB | 59.3 MB | 39.3 MB |
+| 私有内存（3 次中位） | 83.5 MB | 73.1 MB | 12.1 MB |
+| 线程数 | 14 | 31–32 | 10 |
+| 空闲 10 秒 CPU（单核） | 0% | 1.25%–1.72% | 0% |
+| Release 构建耗时 | 34.3 s（依赖已下载） | 76.8 s（依赖已下载） | 2.7 s（增量重编，不含首次 CMake 配置） |
+
+**启动：egui 和 Qt 接近，GPUI 明显更晚。** egui 比 Qt 早 13.8 ms，差距只比一次轮询间隔多一点。每版只测了三次，我不会为了这十几毫秒换框架。GPUI 比 egui 晚 202.1 ms，而且它最快的一次也比另外两版最慢的一次晚。对随用随开的工具，这个差距更值得考虑。
+
+**内存：Qt 的优势在这台机器上最明确。** 窗口出现 3 秒后，Qt 的工作集为 39.3 MB，约为 egui 的一半。GPUI 居中，比 egui 少 19.9 MB。工作集指当前驻留在物理内存中的部分，私有内存指进程独占的提交量。两项有重叠，不能相加，也都不含显存。首次运行时，egui、GPUI 和 Qt 的工作集分别约 136、66 和 41 MB，单看第一次会把 egui 和另两版的差距放大。
+
+**分发：Qt 的 78 KB 最容易让人看错。** 这只是应用本身。`windeployqt` 收集了 Qt6Core、Qt6Gui、Qt6Widgets、Qt6Network 和平台插件等 18 个文件，合计 45.79 MB，其中 `dxcompiler.dll` 就有 20.36 MB。按这次实际收集的文件算，Qt 版约是 egui 版的 9.7 倍。两份 Rust 程序都只需发一个 exe，不计系统组件。
+
+**空闲：立即模式也可以不持续占用 CPU。** 我让窗口静置 10 秒，用进程消耗的 CPU 时间除以这 10 秒，按一个逻辑核折算。egui 和 Qt 在这段时间的读数都是 0%，GPUI 是 1.25%–1.72%。没有进一步跟踪重绘或后台线程，不能把这点差距归因于某一种渲染模式。
+
+## Qt Widgets：标准表格功能最齐，分发成本最高
+
+![Qt 6.8.1 Widgets 的 5000 行订单表格](/images/rust-egui-gpui-cpp-gui-demo/qt-orders.png)
+
+这三个版本里，Qt 最让我省心的是表头、选择和数据之间的关系。`QTableView` 已经有表头排序、整行选择、列宽调整和交替底色。应用提供订单数据和比较规则，`QSortFilterProxyModel` 负责维护筛选、排序之后的行号映射。点选一行，详情区能通过选择模型找到原始订单。
+
+拿金额列来说，客户看到的是 `$10.00`，排序依据却是数值 `10`。Qt 可以让同一个单元格用 `DisplayRole` 提供显示文字，用 `UserRole` 提供排序值。以后把美元符号换成币种缩写，排序逻辑可以不动。两份 Rust 示例也能做到，但都要由应用自己维护排序后的索引。
+
+代价是一个小窗口就要读懂数据模型、代理模型和选择模型三者的关系，交付时还要带上 DLL 和平台插件。只用几天的临时工具，我嫌这套结构重。长期维护的订单后台频繁改列和筛选条件，我反而希望这些规则与绘制代码分开。
+
+## egui：做小工具最直接，复杂联动要自己管
+
+![egui 0.31.1 的 5000 行订单表格](/images/rust-egui-gpui-cpp-gui-demo/egui-orders.png)
+
+egui 的立即模式在这张表上很好理解：界面更新时，按当前状态描述按钮和表格，控件直接返回这次有没有被点击。点表头就记下排序列，点行就记下订单号。读一段界面代码，通常就能看出这次操作改了哪个值。
+
+配套的 `egui_extras::TableBuilder` 已经处理了列布局和滚动。这里每行高 28，表格只需要为可见范围准备单元格。和 GPUI 版相比，条纹、选中行和列对齐这些基础工作有现成接口，做一个查询工具很合适。
+
+不过，`TableBuilder` 不知道什么是订单。两份 Rust 程序都自己维护原始订单、排序后的下标和当前选中的订单号。egui 版还要等表格遍历结束，再处理刚才记下的点击，避免绘制到一半改变行顺序。只加一个按钮时这很直观；筛选、详情和批量操作开始互相影响，就得专门设计选中状态。
+
+我会为了方便分发选这版：4.7 MB 的单文件，窗口出现也最早。但如果目标是长时间驻留、同时开着多个工具，79.2 MB 的工作集就没有包体看起来那么小。
+
+## GPUI：自定义一行很自由，标准表格也得自己组装
+
+![GPUI 0.3.0 的 5000 行订单表格](/images/rust-egui-gpui-cpp-gui-demo/gpui-orders.png)
+
+GPUI 是 Zed 团队用 Rust 开发的 GPU 加速界面框架。这份实现用 `uniform_list` 取得需要显示的行范围，再把每行拼成一组元素。背景色、选中高亮、列宽、边框和点击监听器都由应用决定。点击时更新视图保存的订单号，再通过 `cx.notify()` 通知界面刷新。
+
+如果产品要在一行里混排客户头像、订单状态、金额进度和一组操作按钮，我喜欢这种自由。可这次五列里大部分都是普通文字和数字。表头和行的宽度得自己保持一致，选中和交替底色也都要自己画。对照 Qt 现成的表格控件，额外工作很具体。
+
+交互需求再往前走一步，差别更大。这份 GPUI 0.3.0 示例只用四个按钮筛选状态。若要加客户名搜索，基础框架没有现成的文本输入框，还要考虑组件库、中文输入和键盘操作。这里测的是直接用 GPUI 写的版本，没有引入 [GPUI Kit 的表格组件](/page/191844067f33.html)，不能把这份工作量套到所有 GPUI 项目上。
+
+实测中它比 egui 少用近 20 MB 工作集，也能单文件交付。但窗口出现最晚，空闲 CPU 读数也是三者里最高的。单凭“GPU 加速”这一个特点，还不足以让我把现有订单系统迁过来。
+
+## 切换一次筛选，三版的差别就出来了
+
+三张截图默认都选中了金额最高的 **#5989**，金额 `$10007.20`，状态是 `Cancelled`。假如客服这时点了 `Pending`，左边只剩 2500 笔待处理订单。右边应该继续显示刚才那笔已取消的订单吗？
+
+按三份源码的生成公式和选择逻辑，结果如下。这是对实现的核对，和前面的计时实测分开看。
+
+| 操作 | egui 和 GPUI 示例 | Qt Widgets 示例 |
+| --- | --- | --- |
+| 从全部订单切到 `Pending` | 原订单从列表消失，详情仍是 #5989 | 自动选中新首行 #3274，详情跟着切换 |
+| 选中 #3274，再按金额升序 | 首行变为 #1001（$10.00），按订单号保留选择 | 首行同样变为 #1001，选择由代理模型映射回原订单 |
+| 在全部订单中按状态升序 | 比较英文名称，`Cancelled` 排第一 | 比较状态编号，`Pending` 排第一 |
+
+两份 Rust 示例保留了原来的订单号，Qt 版则在筛选后主动调用 `selectRow(0)`。**这是应用写下的规则，三个框架都能改成另一种行为。** 用来对账，保留原详情方便跨状态比较；用来审批，旧订单已经不可见却还能操作，就可能批错单。自动选中第一行也有风险，员工未必意识到操作对象已经变了。真做审批台，我会在当前订单被筛掉时清空选择，等用户重新点选后再启用审批按钮。
+
+另一个共同点容易被 5000 这个数字掩盖。三个版本都只画视口附近的行，但金额合计和状态分布仍然要遍历全部匹配订单。两份 Rust 示例在界面更新时重算，Qt 版的 `updateStats()` 也会在选择变化时被调用。只从一笔订单点到另一笔，总金额根本没变。数据再多一个数量级，我会先测这次重复计算的成本，再考虑换渲染框架。
+
+## 换成持续刷新的界面，GPUI 会更快吗？
+
+订单表大部分时间停着等人操作，音乐编辑器却要不停刷新波形和播放头。Minko Gechev 的[桌面音乐应用对比](https://blog.mgechev.com/2026/12/09/gpui-vs-egui)正好测了后者。它能补充这次没测的动态场景，但不能替订单表补上一份滚动成绩。
+
+测试用的是 Apple M1 Pro，分辨率 1440×900 @2×，Release 构建。界面含 5 条立体声分轨、1440 根波形柱和一个 64 小节、1024 列、至少 1536 个音符的编辑器。每个引擎分 10 轮测了 1200 帧。下表节选三种实现，p99 表示约 99% 的帧用时不超过这个值。
 
 | 指标 | GPUI 0.3 | egui 0.31 | Tauri / React DOM |
 | --- | ---: | ---: | ---: |
@@ -30,19 +107,15 @@ Minko Gechev 在 2026 年 12 月 9 日发了一篇 [Comparing egui and GPUI for 
 | 快速编辑平均帧时间 | 0.87 ms | 0.78 ms | 3.47 ms（React Commit+Layout） |
 | 快速编辑 p99 | 1.30 ms | 1.10 ms | 10.73 ms |
 | 内存 RSS | 57.4 MB | 131.3 MB | 870.7 MB |
-| 冷启动到首帧 | 96 ms（热） | 198 ms | 865 ms |
+| 启动到首帧 | 96 ms（热） | 198 ms | 865 ms |
 
-几个结论：
+播放时 GPUI 平均每帧少用 0.11 ms，快速编辑时反而是 egui 少用 0.09 ms。两者在这两项里的 p99 都低于 2 ms。以 120 Hz 每帧约 8.33 ms 的预算看，我不会为了这点平均差距重写一套编辑器。更值得关注的是那份应用的常驻内存（RSS）：egui 约为 GPUI 的 2.3 倍。
 
-- **GPUI 更省内存**：57.4 MB，对比 egui 的 131.3 MB，差了约 2.3 倍；对比 React DOM 的 870.7 MB，差了约 15 倍。
-- **播放场景 GPUI 略快**：0.79 ms 对 0.90 ms，两者都远低于 120 Hz 的 8.33 ms 预算。
-- **快速编辑 egui 略快**：0.78 ms 对 0.87 ms，差距很小。
-- **GPUI 冷启动有坑**：热启动 96 ms，但第一次未缓存 Metal shader 编译是 307 ms。
-- 这是 Apple M1 Pro 上的 Metal/OpenGL 结果，不能直接当成 Windows 上的数字。
+表里的 GPUI 96 ms 是有缓存的热启动，第一次编译 Metal 着色器时是 307 ms。这组公开测试计时到首帧，Windows 订单表只计到窗口句柄出现。两边用的系统、图形后端和计时终点都不同。
 
-## C++ 这边：Qt、Dear ImGui、Slint 的内存
+## 没有独立显卡时，先看实际的渲染后端
 
-Codez Up 在 2026 年 12 月 24 日更新了一篇 [Best C++ GUI Frameworks: 7 Compared With Real Builds](https://codezup.com/c-gui-programming-desktop-applications/)。同一个“输入名字、点按钮计数”的小窗口，用七种 C++ 方案各写一遍，在 Ubuntu 26.04 ARM64、3 核、GCC 15、无显卡虚拟屏上构建和测量。
+[Codez Up 的七种 C++ 界面对比](https://codezup.com/c-gui-programming-desktop-applications/)用的是 Ubuntu 26.04 ARM64、3 核、GCC 15、无显卡的虚拟屏，程序只有姓名输入框和计数按钮。这里的 PSS 把共享内存按进程分摊，不能和 Windows 工作集或上面的 RSS 直接排名。
 
 | 方案 | 程序大小 | 依赖库 | 启动后内存（PSS） |
 | --- | ---: | ---: | ---: |
@@ -54,311 +127,26 @@ Codez Up 在 2026 年 12 月 24 日更新了一篇 [Best C++ GUI Frameworks: 7 C
 | Slint | 0.5 MB | 58 个，74 MB | 163 MB |
 | webview | 67 KB | 149 个，258 MB | 587 MB |
 
-这组数字有几个重要前提：
+这组数据最有价值的是同一框架换后端的结果。Slint 换成 `SLINT_BACKEND=winit-software`，PSS 从 163 MB 降到 28 MB；GTK 4 设成 `GSK_RENDERER=cairo`，从 215 MB 降到 150 MB。这台机器上一个空 OpenGL 窗口就占 110 MB，不能把 Dear ImGui 的 129 MB 都算在控件头上。FLTK 关闭 Wayland 和 Pango 后能降到 6 MB，但会失去部分显示和文字处理支持。
 
-- 测试机**没有显卡**，OpenGL/Vulkan 由 CPU 软件渲染。一个空 OpenGL 窗口就占 110 MB，所以 Dear ImGui 的 129 MB 里大部分不是 ImGui 自己。
-- GTK 4 换 `GSK_RENDERER=cairo` 后从 215 MB 降到 150 MB；Slint 换 `SLINT_BACKEND=winit-software` 后从 163 MB 降到 28 MB。
-- FLTK 关掉 Wayland 和 Pango 后可以做到 6 MB，但会失去部分现代显示支持。
-- 所以这张表适合看“相对量级”和“依赖有多重”，不适合拿 129 MB 去和 GPUI 的 57.4 MB 直接比。
+## 哪些需求会让我改变选择
 
-## 复杂 demo 的共同界面
+如果订单后台每天都要开着，我愿意为 **Qt Widgets** 多分发约 41 MB 文件。安装只做一次，日常更在意工作集和标准表格功能。要是交付环境规定只能发一个 exe，这个优势就抵不过部署限制了。
 
-三个 demo 用同一份订单数据和同一套布局：
+换成发给同事、用完就关的 Rust 小工具，我会选 **egui**，省去整理运行目录的麻烦。如果主界面本来就需要复杂的自定义行、多面板和持续刷新的视图，我会把 **GPUI** 放进候选名单，优先验证输入控件和高频交互。这次实测还不足以证明它滚动更顺。
 
-- 5000 行订单，字段是订单号、客户、状态、金额、日期。状态按固定规则生成：Pending 2500 行、Done 2000 行、Cancelled 500 行。
-- 顶部是标题和 All / Pending / Done / Cancelled 四个筛选按钮；下面四张统计卡片显示总订单数、当前可见行数、选中订单和可见金额合计。
-- 中间是表格，列头可点击排序，默认按金额降序；行可以点击选中，选中行高亮。
-- 右侧是选中订单的详情、金额进度条和三种状态的分布条；底部状态栏显示当前行数、排序和选中项。
+## 测试环境与源码
 
-三个实现都只渲染可见行：egui 用 `egui_extras` 的 `TableBuilder`，GPUI 用 `uniform_list`，Qt 用 `QTableView` 配合 `QAbstractTableModel` 和 `QSortFilterProxyModel`。完整源码、压缩包和运行说明放在本站 [demos/rust-egui-gpui-cpp-gui-demo](/demos/rust-egui-gpui-cpp-gui-demo/README.md)，下面只摘录每个实现的关键部分；代码都是本次实际编译运行过的版本。
+Windows 11 专业版 Insider Preview 26H2（Build 26340）、AMD Ryzen 7 7800X3D（8 核 16 线程）、32 GB 内存、NVIDIA GeForce RTX 3080 Ti（驱动 32.0.16.2147）。
 
-## egui：TableBuilder 虚拟化表格
+构建版本：egui 用 eframe 0.31.1、egui_extras 0.31.1（egui 0.31.1、glow 0.16.0、winit 0.30.13）和 rustc 1.98.1；GPUI 用 gpui 0.3.0、gpui_platform 0.3.0 和 rustc 1.101.0；Qt 用 6.8.1 msvc2022_64、MSVC 19.44.35230、CMake 3.29.3、Ninja 1.12.0。
 
-`Cargo.toml`：
+egui 使用 glow/OpenGL，GPUI 使用 D3D11，Qt 使用 Widgets。两份 Rust 工程记录的是依赖下载完成后的 Release 构建时间，Qt 的 2.7 秒只是增量重编，没算首次 CMake 配置。Qt 运行目录用 `windeployqt --release --no-translations --no-system-d3d-compiler --no-opengl-sw` 收集。
 
-```toml
-[package]
-name = "egui-orders"
-version = "0.1.0"
-edition = "2021"
+[运行说明与完整构建命令](/demos/rust-egui-gpui-cpp-gui-demo/README.md)。GPUI 0.3.0 在本机用 rustc 1.98.1 编译时，因 `std::mem::DropGuard` 尚未稳定报 `E0658`，换成 1.101.0 后通过。
 
-[dependencies]
-eframe = "0.31"
-egui_extras = "0.31"
-```
-
-排序和筛选只改 `view` 索引数组，不改原始订单：
-
-```rust
-fn rebuild_view(&mut self) {
-    self.view = (0..self.orders.len())
-        .filter(|&i| self.filter.matches(self.orders[i].status))
-        .collect();
-    let orders = &self.orders;
-    let col = self.sort_col;
-    let desc = self.sort_desc;
-    self.view.sort_by(|&a, &b| {
-        let oa = &orders[a];
-        let ob = &orders[b];
-        let ord = match col {
-            SortCol::Id => oa.id.cmp(&ob.id),
-            SortCol::Customer => oa.customer.cmp(&ob.customer),
-            SortCol::Status => oa.status.label().cmp(ob.status.label()),
-            SortCol::Amount => oa.amount.partial_cmp(&ob.amount).unwrap_or(std::cmp::Ordering::Equal),
-            SortCol::Date => oa.date.cmp(&ob.date),
-        };
-        if desc { ord.reverse() } else { ord }
-    });
-}
-```
-
-表格用 `TableBuilder`，只对当前可见的行调用闭包；表头用 `selectable_label` 切换排序，`row.response().clicked()` 处理行选中：
-
-```rust
-egui::CentralPanel::default().show(ctx, |ui| {
-    TableBuilder::new(ui)
-        .striped(true)
-        .sense(egui::Sense::click())
-        .cell_layout(egui::Layout::left_to_right(egui::Align::Center))
-        .column(Column::exact(80.0))
-        .column(Column::remainder().at_least(180.0))
-        .column(Column::exact(110.0))
-        .column(Column::exact(120.0))
-        .column(Column::exact(120.0))
-        .header(30.0, |mut header| {
-            for col in [SortCol::Id, SortCol::Customer, SortCol::Status, SortCol::Amount, SortCol::Date] {
-                header.col(|ui| {
-                    let arrow = if sort_col == col {
-                        if sort_desc { " ▼" } else { " ▲" }
-                    } else {
-                        ""
-                    };
-                    if ui.selectable_label(sort_col == col, format!("{}{}", col.label(), arrow)).clicked() {
-                        header_clicked = Some(col);
-                    }
-                });
-            }
-        })
-        .body(|body| {
-            body.rows(28.0, view.len(), |mut row| {
-                let idx = row.index();
-                let order = &orders[view[idx]];
-                row.set_selected(selected == Some(order.id));
-                row.col(|ui| {
-                    ui.label(order.id.to_string());
-                });
-                row.col(|ui| {
-                    ui.label(&order.customer);
-                });
-                row.col(|ui| {
-                    ui.colored_label(order.status.color(), order.status.label());
-                });
-                row.col(|ui| {
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.monospace(format!("${:.2}", order.amount));
-                    });
-                });
-                row.col(|ui| {
-                    ui.label(&order.date);
-                });
-                if row.response().clicked() {
-                    row_clicked = Some(order.id);
-                }
-            });
-        });
-});
-```
-
-完整源码：[egui-orders/src/main.rs](/demos/rust-egui-gpui-cpp-gui-demo/egui-orders/src/main.rs) · [egui-orders.zip](/demos/rust-egui-gpui-cpp-gui-demo/egui-orders.zip)
-
-本次用 rustc 1.98.1、eframe 0.31.1 和 egui_extras 0.31.1 编译通过。
-
-## GPUI：uniform_list 虚拟化表格
-
-`Cargo.toml`：
-
-```toml
-[package]
-name = "gpui-orders"
-version = "0.1.0"
-edition = "2024"
-
-[dependencies]
-gpui = "0.3.0"
-gpui_platform = "0.3.0"
-```
-
-`uniform_list` 只渲染可见范围，行高固定为 28 像素；行点击用 `cx.listener` 改选中状态并 `cx.notify()` 重绘：
-
-```rust
-uniform_list(
-    "orders",
-    self.view.len(),
-    cx.processor(|this, range: Range<usize>, _window, cx| {
-        let mut items = Vec::with_capacity(range.len());
-        for i in range {
-            let order = &this.orders[this.view[i]];
-            let id = order.id;
-            let selected = this.selected == Some(id);
-            let bg = if selected {
-                rgb(0x1d4ed8)
-            } else if i % 2 == 0 {
-                rgb(0x1f1f23)
-            } else {
-                rgb(0x18181b)
-            };
-            items.push(
-                div()
-                    .id(i)
-                    .flex()
-                    .flex_row()
-                    .items_center()
-                    .w_full()
-                    .h(px(28.0))
-                    .px_2()
-                    .bg(bg)
-                    .cursor_pointer()
-                    .border_b_1()
-                    .border_color(rgb(0x27272a))
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.selected = Some(id);
-                        cx.notify();
-                    }))
-                    .child(cell(order.id.to_string(), 80.0))
-                    .child(cell(order.customer.clone(), 220.0))
-                    .child(div().w(px(110.0)).px_1().text_color(order.status.color()).child(order.status.label()))
-                    .child(div().w(px(120.0)).px_1().text_right().child(format!("${:.2}", order.amount)))
-                    .child(div().w(px(120.0)).px_1().child(order.date.clone())),
-            );
-        }
-        items
-    }),
-)
-.size_full()
-.track_scroll(&self.scroll_handle)
-```
-
-完整源码：[gpui-orders/src/main.rs](/demos/rust-egui-gpui-cpp-gui-demo/gpui-orders/src/main.rs) · [gpui-orders.zip](/demos/rust-egui-gpui-cpp-gui-demo/gpui-orders.zip)
-
-筛选按钮和表头也是带 `on_click` 的 `div`，右侧详情和统计卡片直接由当前状态计算。GPUI 0.3 没有内置文本输入框，这个 demo 用四个状态按钮筛选，没有做搜索框。
-
-本次用 rustc 1.101.0 编译通过。rustc 1.98.1 会在 `gpui` 0.3.0 里报 `E0658`：`std::mem::DropGuard` 还是 unstable 特性。先用 `rustup toolchain install 1.101.0` 装新工具链，再用 `cargo +1.101.0 run --release`。
-
-## Qt：QTableView 加 QSortFilterProxyModel
-
-`CMakeLists.txt`：
-
-```cmake
-cmake_minimum_required(VERSION 3.21)
-project(qt-orders LANGUAGES CXX)
-
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
-find_package(Qt6 REQUIRED COMPONENTS Widgets)
-
-qt_add_executable(qt-orders WIN32 main.cpp)
-target_link_libraries(qt-orders PRIVATE Qt6::Widgets)
-```
-
-`OrderModel` 保存 5000 行原始数据，`OrderFilterProxy` 负责状态筛选和按列排序；`lessThan` 用 `Qt::UserRole` 取原始值比较：
-
-```cpp
-bool filterAcceptsRow(int sourceRow, const QModelIndex &) const override {
-    if (m_status < 0) return true;
-    auto *model = static_cast<OrderModel *>(sourceModel());
-    return model && model->orderAt(sourceRow).status == m_status;
-}
-bool lessThan(const QModelIndex &left, const QModelIndex &right) const override {
-    const QVariant l = sourceModel()->data(left, Qt::UserRole);
-    const QVariant r = sourceModel()->data(right, Qt::UserRole);
-    if (l.typeId() == QMetaType::Double) return l.toDouble() < r.toDouble();
-    if (l.typeId() == QMetaType::Int) return l.toInt() < r.toInt();
-    return l.toString() < r.toString();
-}
-```
-
-`QTableView` 默认只绘制可见单元格；打开排序和整行选中后，5000 行不需要自己写虚拟滚动：
-
-```cpp
-m_table->setModel(m_proxy);
-m_table->setSortingEnabled(true);
-m_table->sortByColumn(OrderModel::Amount, Qt::DescendingOrder);
-m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
-m_table->setSelectionMode(QAbstractItemView::SingleSelection);
-m_table->setAlternatingRowColors(true);
-m_table->verticalHeader()->setVisible(false);
-m_table->verticalHeader()->setDefaultSectionSize(28);
-m_table->horizontalHeader()->setHighlightSections(false);
-m_table->horizontalHeader()->setStretchLastSection(true);
-m_table->setColumnWidth(OrderModel::Id, 80);
-m_table->setColumnWidth(OrderModel::Customer, 220);
-m_table->setColumnWidth(OrderModel::Status, 110);
-m_table->setColumnWidth(OrderModel::Amount, 120);
-m_table->setColumnWidth(OrderModel::Date, 120);
-```
-
-完整源码：[qt-orders/main.cpp](/demos/rust-egui-gpui-cpp-gui-demo/qt-orders/main.cpp) · [qt-orders.zip](/demos/rust-egui-gpui-cpp-gui-demo/qt-orders.zip) · [README.md](/demos/rust-egui-gpui-cpp-gui-demo/README.md)
-
-把 `main.cpp` 和 `CMakeLists.txt` 放在同一目录，在已加载 MSVC 环境的终端里执行：
-
-```sh
-cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="<Qt 安装目录>/6.8.1/msvc2022_64" -S . -B build
-cmake --build build
-```
-
-本次用 Qt 6.8.1 msvc2022_64、MSVC 19.44.35230、CMake 3.29.3 和 Ninja 1.12.0 编译通过。运行时还需要 Qt 的 DLL 和平台插件；直接双击 `build/qt-orders.exe` 前，可以先用 `windeployqt` 收集运行文件。
-
-## 本机实测：5000 行订单表格
-
-测试环境：Windows 11 专业版 Insider Preview 26H2（Build 26340）、AMD Ryzen 7 7800X3D（8 核 16 线程）、32 GB 内存、NVIDIA GeForce RTX 3080 Ti（驱动 32.0.16.2147）。
-
-版本：egui 用 eframe 0.31.1、egui_extras 0.31.1（egui 0.31.1、glow 0.16.0、winit 0.30.13）和 rustc 1.98.1；GPUI 用 gpui 0.3.0、gpui_platform 0.3.0 和 rustc 1.101.0；Qt 用 6.8.1 msvc2022_64、MSVC 19.44.35230、CMake 3.29.3、Ninja 1.12.0。
-
-方法：三个程序都用 release 构建。每个 exe 连续启动 3 次，从启动进程到主窗口句柄出现计时（10 ms 轮询）；窗口出现 3 秒后读工作集和私有内存；再空闲 10 秒，用进程 CPU 时间增量算单核占用。工作集是进程当前驻留的物理内存，私有内存是进程独占的提交内存，两者都不含 GPU 显存。体积先看可执行文件大小，Qt 另算 `windeployqt` 收集的运行文件。截图是启动后的默认状态：按 Amount 降序，选中第一行 #5989。
-
-| 指标 | egui 0.31.1 | GPUI 0.3.0 | Qt 6.8.1 Widgets |
-| --- | ---: | ---: | ---: |
-| 窗口内容 | 5000 行订单表格 | 5000 行订单表格 | 5000 行订单表格 |
-| 窗口尺寸（含边框和标题栏） | 1196 × 799 | 1196 × 799 | 1196 × 799 |
-| 可执行文件 | 4.7 MB（4,919,808 字节） | 12.4 MB（12,957,696 字节） | 78 KB（79,360 字节） |
-| 运行时文件合计 | 单个 exe（不含系统组件） | 单个 exe（不含系统组件） | 45.79 MB（windeployqt 收集 18 个文件） |
-| 启动到窗口出现（3 次） | 190.4 / 143.6 / 143.3 ms | 416.3 / 341.9 / 345.7 ms | 249.3 / 153.4 / 157.4 ms |
-| 启动到窗口出现（中位） | 143.6 ms | 345.7 ms | 157.4 ms |
-| 工作集（3 次中位） | 79.2 MB | 59.3 MB | 39.3 MB |
-| 私有内存（3 次中位） | 83.5 MB | 73.1 MB | 12.1 MB |
-| 线程数 | 14 | 31–32 | 10 |
-| 空闲 10 秒 CPU（单核） | 0% | 1.25%–1.72% | 0% |
-| Release 构建耗时 | 34.3 s（依赖已下载） | 76.8 s（依赖已下载） | 2.7 s（增量重编，不含首次 CMake 配置） |
-
-几个限制：
-
-- GPUI 0.3.0 在 rustc 1.98.1 上编译失败，报 `E0658`：`std::mem::DropGuard` 还是 unstable 特性。装 rustc 1.101.0 后编译通过。egui 和 Qt 用 1.98.1 就能编译。
-- Qt 的 78 KB 只是 exe。`windeployqt --release --no-translations --no-system-d3d-compiler --no-opengl-sw` 收集了 Qt6Core、Qt6Gui、Qt6Widgets、Qt6Network、平台插件等 18 个文件，共 45.79 MB，其中 `dxcompiler.dll` 一个就占 20.36 MB。只拷 exe 到别的机器上跑不起来。
-- 三个 demo 的界面、数据和布局相同，但渲染后端不同：egui 走 glow/OpenGL，GPUI 走 D3D11，Qt 走 Widgets。这些数字只说明这三个实现在这台机器上的表现，不能拿来给框架排名，也不能和前面音乐应用、无显卡环境的数字直接对比。
-- 空闲 10 秒里，GPUI 仍有 1.25%–1.72% 的单核 CPU 占用，egui 和 Qt 为 0%。这次没有进一步区分 GPUI 的占用来自重绘、动画还是后台线程。
-- 首次启动时 egui 和 GPUI 的工作集分别约 136 MB 和 66 MB，后续 3 次稳定在表中数值；Qt 首次约 41 MB，与后续接近。首次启动可能包含着色器或驱动缓存初始化。表中取连续 3 次启动的数据。
-- 这次只测了启动、内存、体积和空闲 CPU，没有测滚动、排序、筛选时的帧时间或操作延迟。
-
-![egui 0.31.1 的 5000 行订单表格](/images/rust-egui-gpui-cpp-gui-demo/egui-orders.png)
-
-*本机运行截图。egui 0.31.1 的订单表格，默认按 Amount 降序，选中第一行 #5989。*
-
-![GPUI 0.3.0 的 5000 行订单表格](/images/rust-egui-gpui-cpp-gui-demo/gpui-orders.png)
-
-*本机运行截图。GPUI 0.3.0 的同一套订单表格，默认按 Amount 降序，选中第一行 #5989。*
-
-![Qt 6.8.1 Widgets 的 5000 行订单表格](/images/rust-egui-gpui-cpp-gui-demo/qt-orders.png)
-
-*本机运行截图。Qt 6.8.1 Widgets 的同一套订单表格，默认按 Amount 降序，选中第一行 #5989。*
-
-## 怎么选
-
-- **Rust 工具面板、调试界面、快速迭代**：egui。上手快，生态成熟，内存比 WebView 低很多。
-- **Rust 桌面应用、重界面、追求低内存和高帧率**：GPUI。57.4 MB 的 RSS 很有吸引力，但要接受新生态和 shader 冷启动。
-- **C++ 大应用、原生控件、团队熟悉 Qt**：Qt 6 Widgets。29 MB 的启动内存很稳。
-- **C++ 游戏内工具、引擎调试面板**：Dear ImGui。立即模式天然贴合游戏循环。
-- **C++ 想要声明式 UI、又不想上 Qt**：Slint。注意无显卡环境下内存会偏高，实际桌面 GPU 环境要重新测。
-- **只想套网页**：webview 最省事，但 587 MB 的内存和 149 个依赖文件也是真金白银。
-
-最后一句：**别拿不同机器、不同渲染后端、不同界面复杂度的数字直接排名。** 先确定你的界面有多重、目标平台有没有 GPU、能不能接受新生态，再用自己的 demo 跑一遍。
+| 测试程序 | 关键源码 | 完整项目 |
+| --- | --- | --- |
+| egui | [main.rs](/demos/rust-egui-gpui-cpp-gui-demo/egui-orders/src/main.rs) | [egui-orders.zip](/demos/rust-egui-gpui-cpp-gui-demo/egui-orders.zip) |
+| GPUI | [main.rs](/demos/rust-egui-gpui-cpp-gui-demo/gpui-orders/src/main.rs) | [gpui-orders.zip](/demos/rust-egui-gpui-cpp-gui-demo/gpui-orders.zip) |
+| Qt Widgets | [main.cpp](/demos/rust-egui-gpui-cpp-gui-demo/qt-orders/main.cpp) | [qt-orders.zip](/demos/rust-egui-gpui-cpp-gui-demo/qt-orders.zip) |

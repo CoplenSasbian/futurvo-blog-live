@@ -1,7 +1,7 @@
 ---
-title: "用 Brisk 写 C++20 桌面界面，值得从 Qt 迁过去吗？"
+title: "用 Brisk 和 C++20 写桌面设置页，让滑块、读数和重置按钮联动"
 date: 2026-12-26T11:40:00+08:00
-summary: "Brisk 能用 C++ 把滑块、数值和文字绑定在一起。但给普通变量赋值，还得通知界面。用一个带重置按钮的设置页，看看改写 Qt 代码要做哪些事，闭源分发又要核对什么。"
+summary: "在 Windows 上用 Brisk 预编译包编译一个设置页，分别用滑块和按钮修改同一个数值。结合本机实测、数据绑定和分发许可，判断现有 Qt 项目值不值得迁移。"
 tags:
   - C++
   - GUI
@@ -12,11 +12,43 @@ cover: /images/brisk-cpp-gui-framework/cover.svg
 recommend: 84
 ---
 
-如果现有的 Qt 设置页只有一个滑块、一行读数和一个「恢复默认」按钮，我不会为了少写一个槽函数就把它换掉。新项目倒值得用 [Brisk](https://brisklib.com/) 写一遍。最能看出区别的是按下「恢复默认」之后，滑块和读数会不会一起回去。
+[Brisk](https://brisklib.com/) 是用 C++20 写 Windows、macOS 和 Linux 桌面程序的界面框架。它提供窗口、按钮、滑块等常用控件，控件怎么排列、用什么样式、读写哪些数据，都可以写在 C++ 里。用 Flexbox 布局时，指定排列方向、间距和对齐方式，容器就能安排子控件的位置，无需另写界面文件。
 
-## 让滑块和文字共用一个值
+以音量设置为例，程序只需保存一个音量值。拖动滑块时，旁边的数字要跟着变；点「恢复默认」时，滑块和数字都要回到 50。让控件读写同一份数据，并在数据变化时更新显示，这就是这里要用的**数据绑定**。下面的示例只做界面联动，不控制系统音量。
 
-[Brisk 的官方示例](https://docs.brisklib.com/about/)把布局、控件和绑定都写在 C++ 里，不另写界面文件。下面保留它的滑块和读数，参数改名为 `level`，以免和控件的 `value` 属性混淆。
+## 在 Windows 上编译示例
+
+下载 [brisk-slider-demo.zip](/demos/brisk-slider-demo/brisk-slider-demo.zip) 并解压。可以先看 [main.cpp](/demos/brisk-slider-demo/main.cpp) 和[构建说明 README.md](/demos/brisk-slider-demo/README.md)。示例用 CMake 查找 Brisk，链接 `brisk-widgets` 和 `brisk-executable`。
+
+本次使用 MSVC 2022（19.44.35230）、CMake 3.29.3、Ninja 1.12.0。按[预编译包说明](https://docs.brisklib.com/getting_started/prebuilt_binaries/)准备以下两个包，分别解压到同一个 `brisk` 目录下的两个子目录。也可以用 vcpkg 从源码构建。
+
+| Windows x64 用的包 | 解压目录 |
+| --- | --- |
+| `Brisk-Prebuilt-v0.11.0-x64-windows-static-md.tar.xz` | `brisk/prebuilt` |
+| `Brisk-Dependencies-bed3ecd3-x64-windows-static-md.tar.xz` | `brisk/deps` |
+
+打开已加载 MSVC x64 环境的开发者命令提示符（`cmd.exe`），进入示例里放 `CMakeLists.txt` 的目录。把下面三处 `<brisk>` 换成刚才的绝对路径，例如 `D:/brisk`，保留引号。
+
+```bat
+cmake -G Ninja -DCMAKE_BUILD_TYPE=Release ^
+  -DCMAKE_PREFIX_PATH="<brisk>/prebuilt/lib/cmake" ^
+  -DCMAKE_TOOLCHAIN_FILE="<brisk>/deps/scripts/buildsystems/vcpkg.cmake" ^
+  -DVCPKG_INSTALLED_DIR="<brisk>/deps/installed" ^
+  -DVCPKG_TARGET_TRIPLET=x64-windows-static-md ^
+  -DVCPKG_HOST_TRIPLET=x64-windows-static-md ^
+  -S . -B build
+cmake --build build
+```
+
+如果配置时找不到 Brisk，检查 `prebuilt/lib/cmake` 是否存在；如果找不到工具链，检查 `deps/scripts/buildsystems/vcpkg.cmake`。解压时多出一层同名目录，就需要调整路径。两个包和两个 `TRIPLET` 参数都要对应 `x64-windows-static-md`。
+
+构建后运行 `build` 目录里的 `brisk-slider-demo.exe`。窗口里有一个范围为 0–100 的滑块、一行读数和两个按钮。先拖动滑块，再分别点 `Set to 75` 和 `Reset to 50`，观察每次操作后滑块和读数是否一致。
+
+## 把滑块和读数绑定到同一个变量
+
+在完整示例里，`briskMain()` 创建 `GuiApplication`，再用 `createComponent<SliderDemo>()` 启动界面。`SliderDemo` 把初始值 `float m_level = 50.f;` 存成成员，`build()` 用 `VLayout` 从上到下排列标题、滑块和按钮。
+
+单看滑块这一行，可以把它写成下面的函数，在 `build()` 里传入 `m_level`。这段写法取自 [Brisk 官方示例](https://docs.brisklib.com/about/)，参数改叫 `level`，便于区分 C++ 变量和滑块的 `value` 属性。
 
 ```cpp
 Rc<Widget> makeSlider(float& level) {
@@ -38,11 +70,11 @@ Rc<Widget> makeSlider(float& level) {
 }
 ```
 
-`HLayout` 把两个控件横排，中间留 10 像素。拖到 75 时，滑块把值写回 `level`，旁边的 `Text` 把同一个值格式化成 `Value: 75.0`。显示精度写在文字绑定里，不用为读数再存一个字符串。
+`HLayout` 把滑块和文字横排，中间留 10 像素。`Value{ &level }` 把滑块和变量连起来，拖到 75 时，滑块会把 75 写回变量。`Text` 也从这个地址取值，经过 `transform` 格式化后显示 `Value: 75.0`。程序不用额外保存一份读数字符串。
 
-## 重置按钮还要通知谁
+## 让按钮改值后也能更新界面
 
-假设默认值是 50。在按钮回调里只写 `level = 50.f;`，普通 `float` 不会自己发通知。按 [Brisk 的绑定文档](https://docs.brisklib.com/basic/binding/)，可以在界面线程这样写：
+拖动滑块会经过绑定系统，按钮回调里的 `level = 50.f;` 却只是一次普通的 C++ 赋值。`float` 不会自行通知控件。按 [Brisk 绑定文档](https://docs.brisklib.com/basic/binding/)，在界面线程把重置写成两步：
 
 ```cpp
 level = 50.f;
@@ -51,31 +83,19 @@ bindings->notify(&level);
 
 ![滑块经过绑定写入时会发通知，直接重置普通变量要补一次通知，才能同步更新两个控件](/images/brisk-cpp-gui-framework/binding.svg)
 
-这段代码有个前提：`level` 的地址已经登记在绑定系统里，而且控件使用它期间，地址一直有效。可以把它放在组件里；单独管理的数据可用 `BindingRegistration` 登记，登记对象和数据一起销毁。也可以用会自动通知的 `Property`。别把构建界面时的临时局部变量传进去。
-
-如果原来的 Qt 项目用了[属性绑定](https://doc.qt.io/qt-6/bindableproperties.html)，迁移时别只改控件。加载配置、恢复默认、后台同步都可能改值，要逐个检查界面有没有跟着更新。
-
-## 闭源分发要核对两份说明
-
-[Brisk 源码头部](https://github.com/brisklib/brisk/blob/main/include/brisk/core/Binding.hpp)和开发文档写的是 GPLv2 或后续版本，官网[授权页](https://brisklib.com/purchase/)列的是 GPLv3，另有商业授权。商业方案里的 Free 档允许年总收入低于 2 万欧元时免费商用，Studio 档的年收入上限是 25 万欧元。准备闭源分发，先拿要用的版本和实际收入条件向项目方确认适用协议，别只看价目表。
-
-[Qt 的 LGPL 说明](https://www.qt.io/development/open-source-lgpl-obligations)允许符合条件的应用保留闭源，但要逐项确认所用模块的许可，并满足用户替换或重新链接库等要求。原来能按 LGPL 分发，换到 Brisk 后不能直接沿用这套做法。
+这里的 `&level` 必须是登记过的地址，在控件使用它期间一直有效。示例把数据放在组件里，两个按钮改完成员都调用 `bindings->notify(&m_level)`。如果数据单独管理，可以用 `BindingRegistration` 登记，让登记对象和数据一起销毁；也可以改用能自动通知的 `Property`。不要把 `build()` 里退出函数就销毁的局部变量交给控件。
 
 ## 本机实测：滑块、读数和重置
 
-测试环境：Windows 11 专业版 Insider Preview 26H2（Build 26340）、AMD Ryzen 7 7800X3D（8 核 16 线程）、32 GB 内存、NVIDIA GeForce RTX 3080 Ti（驱动 32.0.16.2147）。
+测试环境：Windows 11 专业版 Insider Preview 26H2（Build 26340）、AMD Ryzen 7 7800X3D（8 核 16 线程）、32 GB 内存、NVIDIA GeForce RTX 3080 Ti（驱动 32.0.16.2147）。使用上面的 Brisk v0.11.0 预编译包和工具链。
 
-版本：Brisk v0.11.0 预编译包 `Brisk-Prebuilt-v0.11.0-x64-windows-static-md` 和依赖包 `Brisk-Dependencies-bed3ecd3-x64-windows-static-md`，MSVC 19.44.35230、CMake 3.29.3、Ninja 1.12.0。
-
-demo 只有一个 0–100 的滑块、一个绑定到同一个 `float` 的读数，以及「Reset to 50」「Set to 75」两个按钮。点击「Set to 75」后，滑块位置和读数同时变成 75.0；点击「Reset to 50」后，两者一起回到 50.0。这说明 `bindings->notify(&m_level)` 确实把普通 `float` 的改动同步到了两个控件。
+点 `Set to 75` 后，滑块位置和读数一起变成 75.0。
 
 ![Brisk 滑块演示：点击 Set to 75 后，滑块和读数同时变为 75.0](/images/brisk-cpp-gui-framework/brisk-slider-75.png)
 
-*本机运行截图。点击 Set to 75 后，滑块位置和读数同时变为 75.0。*
+再点 `Reset to 50`，两者都回到 50.0。两次操作都由按钮直接修改 `m_level`，再通知绑定系统。
 
 ![Brisk 滑块演示：点击 Reset to 50 后，滑块和读数回到 50.0](/images/brisk-cpp-gui-framework/brisk-slider-50.png)
-
-*本机运行截图。点击 Reset to 50 后，滑块和读数回到 50.0。*
 
 | 指标 | Brisk v0.11.0 滑块 demo |
 | --- | ---: |
@@ -87,16 +107,14 @@ demo 只有一个 0–100 的滑块、一个绑定到同一个 `float` 的读数
 | 线程数 | 20 |
 | 空闲 10 秒 CPU（单核） | 6.25%–9.84%，中位 7.97% |
 
-几个限制：
+这次空闲 10 秒的单核 CPU 占用为 6.25%–9.84%。同机另测的 [egui 和 Qt 订单表格](/page/8032160c7e25.html) 在这一项都是 0%。两个示例的界面和工作量不同，这次也没区分占用来自持续重绘、动画还是后台线程。没有测帧率，不能用这个小窗口的结果判断 Brisk 和 Qt 谁更快、更省内存。
 
-- 这是一个只有滑块、读数和两个按钮的小窗口，不是重界面；这些数字只说明这个 demo 在这台机器上的表现，不能拿来给 Brisk 和 Qt 排名。
-- 空闲 10 秒里 Brisk 仍有 6.25%–9.84% 的单核 CPU 占用，比前面 egui、Qt 的 0% 高。这次没有进一步区分它来自持续重绘、动画还是后台线程。
-- 这次没有测帧率，也没有和 Qt 做同条件对比；不能据此说 Brisk 更省内存或更快。
+## 从 Qt 迁移要检查哪些地方
 
-完整源码：[brisk-slider-demo/main.cpp](/demos/brisk-slider-demo/main.cpp) · [brisk-slider-demo.zip](/demos/brisk-slider-demo/brisk-slider-demo.zip) · [README.md](/demos/brisk-slider-demo/README.md)
+新写 C++20 桌面工具，想把布局、样式和交互放在一起，可以从这个设置页试起。Brisk 仍在 [beta 阶段](https://docs.brisklib.com/)，API 可能变化。已有 Qt 程序如果依赖 QML、Qt WebEngine，或还要交付移动版，我会先保留 Qt。
 
-## 哪些项目值得试
+如果现有程序用了 [Qt 属性绑定](https://doc.qt.io/qt-6/bindableproperties.html)，迁移一页时要把每个写入点都试一遍。比如保存音量 75，重开设置页加载配置，确认滑块和文字都显示 75；再恢复默认，检查两处是否都回到 50。后台同步也会改值的项目，还要检查同步结果交回界面线程后有没有通知控件。
 
-Brisk 仍处于 [beta 阶段](https://docs.brisklib.com/)，API 可能变化。如果是新写的 Windows、macOS 或 Linux 工具，团队已经用 C++20，想把 Flexbox 布局、样式和交互都留在 C++ 里，可以先做这一页。用 vcpkg 从源码构建，或按[预编译说明](https://docs.brisklib.com/getting_started/prebuilt_binaries/)配齐同一架构的 Brisk 和依赖包。
+闭源分发前还要核对许可。[Brisk 源码头部](https://github.com/brisklib/brisk/blob/main/include/brisk/core/Binding.hpp)和开发文档写的是 GPLv2 或后续版本，官网[授权页](https://brisklib.com/purchase/)列的是 GPLv3，另有商业授权。商业方案的 Free 档允许年总收入低于 2 万欧元时免费商用，Studio 档的年收入上限是 25 万欧元。应按实际收入、使用版本和分发方式向项目方确认适用条款。
 
-如果产品已经用了 QML、Qt WebEngine 或要同时交付移动版，先保留 Qt。这次编译并运行了一个滑块 demo，数据和截图见上；它只能说明这个 demo 能跑，不能证明改用 Brisk 会省内存或提高帧率。
+按 [Qt 的 LGPL 说明](https://www.qt.io/development/open-source-lgpl-obligations)，满足条件的应用可以保持闭源，前提包括核对各模块许可、满足用户替换或重新链接库等要求。原项目符合 Qt 的 LGPL 条件，迁到 Brisk 后也要重新判断分发方式。

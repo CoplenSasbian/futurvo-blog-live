@@ -1,7 +1,7 @@
 ---
-title: "2026 年选 Rust 工具和库，哪些装上就能用，哪些要写进程序？"
+title: "用 Rust 工具做 Python 订单报表：从 uv、Ruff 到 Polars 和查询界面"
 date: 2026-12-26T11:20:00+08:00
-summary: "拿 Ruff 官方的同一段 Python 代码实测，换目标版本和规则后，诊断从 3 项变成 2 项、1 项。再看 Polars、Ratatui、GPUI Kit 和 Axum 各适合接手项目的哪一部分。"
+summary: "用 uv 管理 Python 项目，用 Ruff 检查导入，再用 Polars 按订单状态汇总 Parquet 文件。报表要交给同事查询时，比较终端、桌面和 HTTP 服务各需要写哪些代码。"
 tags:
   - Rust
   - 开源
@@ -13,15 +13,39 @@ cover: /images/rust-2026-new-libraries/cover.svg
 recommend: 82
 ---
 
-想给一个 Python 数据项目加代码检查、做报表，再把结果交给同事看，需要先建 Rust 工程吗？前两步都不用。到第三步，得看同事要的是一条命令、一个窗口，还是一个网址。
+每个月做订单报表，要从一批 Parquet 文件里挑出当月订单，按状态汇总金额，导出给同事。这个任务可以一直用 Python 写。Rust 写的 [uv](https://docs.astral.sh/uv/) 管项目环境和依赖，[Ruff](https://docs.astral.sh/ruff/) 找代码问题、统一格式，[Polars](https://pola.rs/) 则提供 Python 可以直接调用的数据处理库。
 
-## 不写 Rust，先把 Python 项目检查一遍
+三者的用法有个区别。uv 和 Ruff 在命令行里运行，报表脚本里不必导入它们。Polars 要写进脚本，运行报表的环境里也得装它。至于要不要再写一个 Rust 程序，先看同事拿到结果后还需要做什么。
 
-[uv](https://docs.astral.sh/uv/) 管 Python 项目和依赖，[Ruff](https://docs.astral.sh/ruff/) 检查和格式化代码。两者用 Rust 写，但你用的是命令行程序。
+## 用 uv 建项目，让 Ruff 检查代码
 
-我在 Windows 上用 uv 0.14.0 建了一个 Python 3.12 项目，把 [Ruff 教程](https://docs.astral.sh/ruff/tutorial/)的求和函数放到 `src/numbers/calculate.py`。它从 `typing` 导入 `Iterable`，空一行又写了 `import os`，函数里没有用 `os`。
+可以先拿 [Ruff 教程](https://docs.astral.sh/ruff/tutorial/)里的求和函数试一次，不用准备订单数据。装好 uv，在准备存放练习项目的目录运行：
 
-同一份文件，Ruff 0.17.8 给出三种结果。下面的命令在项目根目录执行，`--isolated` 排除本地配置干扰。
+```sh
+uv init --lib numbers
+cd numbers
+uv add --dev ruff
+```
+
+`--lib` 创建带 `src/numbers` 包目录的项目，`--dev` 把 Ruff 记为开发依赖。按教程清空自动生成的 `src/numbers/__init__.py`，新建 `src/numbers/calculate.py`，写入下面这个简化版函数。保留这两条导入之间的空行，先别让编辑器自动整理。
+
+```python
+from typing import Iterable
+
+import os
+
+
+def sum_even_numbers(numbers: Iterable[int]) -> int:
+    return sum(num for num in numbers if num % 2 == 0)
+```
+
+在项目根目录运行 `uv run ruff check src/numbers/calculate.py`。`uv run` 会使用项目环境里的 Ruff。函数只用到 `Iterable`，没用到 `os`，即使不调用这个函数，Ruff 也能从源码中发现多余的导入。要统一换行、空格等排版，再用 `uv run ruff format`。
+
+### 同一份代码为什么会报出不同的问题
+
+我在 Windows 上用 uv 0.14.0 建了 Python 3.12 项目，用 Ruff 0.17.8 检查教程里的原例。上面的安装命令没有固定版本，想对照下图，先核对实际装到的版本。下面三条命令直接调用 `ruff`，可以先激活项目环境，或在每条命令前加 `uv run`。
+
+`--isolated` 忽略本地配置，`--target-version` 指定代码要兼容的 Python 版本。三次检查都用未修复的文件。
 
 ```sh
 ruff check --isolated --target-version py312 src/numbers/calculate.py
@@ -31,30 +55,79 @@ ruff check --isolated --target-version py312 --select F src/numbers/calculate.py
 
 ![三次检查的诊断矩阵：目标为 Python 3.12 时报三项，3.8 时报两项，3.12 仅开 F 规则时报一项](/images/rust-2026-new-libraries/ruff-checks.svg)
 
-三次都报了未使用的 `os`（F401）。前两次还要求整理导入顺序（I001）。只有第一次建议把 `Iterable` 改从 `collections.abc` 导入（[UP035](https://docs.astral.sh/ruff/rules/deprecated-import/)）。第三次少报两项，是因为只选了 F 类规则，文件还没改。
+- `py312`：报出未使用的 `os`（F401）、导入顺序（I001），还建议改从 `collections.abc` 导入 `Iterable`（[UP035](https://docs.astral.sh/ruff/rules/deprecated-import/)）。
+- `py38`：仍然报告 F401 和 I001。要兼容 Python 3.8，例子里 `Iterable[int]` 的写法要继续用 `typing` 提供的类型。
+- `py312 --select F`：只检查 F 类规则，剩下 F401。少报了两项，源码一行都没改。
 
-按第一次的条件加上 `--fix`，Ruff 删除了 `import os`，也改了 `Iterable` 的来源。再次检查得到 `All checks passed!`。要让本机和持续集成跑出同一结果，除了固定 Ruff 版本，还要对齐目标 Python 版本和规则集。
+我给第一条命令加上 `--fix`，Ruff 删除了 `import os`，也改了 `Iterable` 的来源。再按原条件检查得到 `All checks passed!`。如果本机能过、持续集成却报错，先比较两边的 Ruff 版本、最低支持的 Python 版本和启用的规则。
 
 ![Ruff 0.17.8 三次检查的命令行输出，修复后的 Python 3.12 检查通过](/images/rust-2026-new-libraries/ruff-run.png)
 
 *本机复测报告截图。把同一份示例另存为 `ruff-sample.py`，用 `--output-format concise` 显示行号和错误码。底部是修复后再查的结果。*
 
-## 生成报表，还是做一个交互工具
+## 用 Polars 汇总一个月的订单
 
-只想从一批 Parquet 文件里选三列、筛出本月记录再汇总，可以直接用 [Polars](https://pola.rs/) 的 Python 接口。用 `scan_parquet` 建立惰性查询，把筛选和选列写在 `collect()` 前面，[优化器](https://docs.pola.rs/user-guide/lazy/optimizations/)就有机会在扫描时少读一些数据。先看 `explain()` 里的扫描计划，再决定要不要把现有 pandas 脚本迁过去。
+没有现成数据也能试。回到 `numbers` 的上一级目录，另建一个空的报表项目，依次执行 `uv init order-report`、`cd order-report` 和 `uv add polars`。把下面两段 Python 代码按顺序放在同一份 `report.py` 里，用 `uv run python report.py` 执行。已有真实数据时，保留下方的导入语句，跳过生成样本的步骤，别把样本混进月报。
 
-如果同事只在 SSH 里操作，要用方向键翻记录、切换筛选条件，才值得写个 [Ratatui](https://ratatui.rs/) 终端程序。每天只导出一次 CSV，原脚本就够了。
+```python
+from datetime import date
+from pathlib import Path
 
-## 同事需要一个桌面窗口
+import polars as pl
 
-已有网页想打包到桌面，先看 [Tauri](https://tauri.app/)，前端仍用系统 WebView。想用 Rust 写组件、让桌面和网页共用部分代码，试 [Dioxus](https://dioxuslabs.com/)。两者在[这次输入法和无障碍调查](https://blog.wybxc.cc/blog/rust-gui-survey-2026/)里都通过了相应测试。自己的搜索框还要试一次：用拼音选词按回车，会不会连第一条记录也一起打开？
+# 以下创建样本，仅在空的练习项目里执行
+Path("orders").mkdir(exist_ok=True)
+pl.DataFrame({
+    "order_date": [date(2026, 12, 1), date(2026, 12, 31),
+                   date(2026, 12, 31), date(2027, 1, 1)],
+    "status": ["paid", "paid", "pending", "paid"],
+    "amount": [120, 80, 35, 999],
+}).write_parquet("orders/sample.parquet")
+```
 
-要在现有工具里加几个调参控件，[egui](https://github.com/emilk/egui) 可以每帧直接描述界面。要让用户固定列、批量选行、拖动停靠面板，[GPUI Kit](https://gpui-kit.com/) 有现成的 `DataTable` 和 `Dock`。
+第二段从 `orders/` 读取所有 Parquet 文件。每份都要有日期列 `order_date`（Date 类型）、状态列 `status` 和数值列 `amount`，金额单位要一致。
 
-[Minko Gechev 的音乐应用测试](https://blog.mgechev.com/2026/12/09/gpui-vs-egui/)能说明为什么不宜只排一个名次。Apple M1 Pro、1440 × 900、2 倍缩放下，播放时 GPUI 0.3 和 egui 0.31 的平均帧时间分别为 0.79 和 0.90 毫秒，快速编辑时反而是 egui 较短（0.78 对 0.87 毫秒）。常驻内存则是 GPUI 57.4 MB、egui 131.3 MB。这测的是音乐应用，没用 GPUI Kit，不能据此估算报表窗口要占多少内存。
+```python
+report = (
+    pl.scan_parquet("orders/*.parquet")
+    .select("order_date", "status", "amount")
+    .filter(
+        (pl.col("order_date") >= date(2026, 12, 1))
+        & (pl.col("order_date") < date(2027, 1, 1))
+    )
+    .group_by("status")
+    .agg(pl.col("amount").sum().alias("total_amount"))
+    .sort("status")
+)
 
-## 多人要查同一份数据
+print(report.explain())
+result = report.collect()
+print(result)
+result.write_csv("summary-2026-12.csv")
+```
 
-如果每个人都得拿到最新结果，做一个查询接口比给每台电脑同步文件更合适。[Axum](https://github.com/tokio-rs/axum) 接 HTTP 请求，[Tokio](https://tokio.rs/) 负责异步运行，[Serde](https://serde.rs/) 把查询条件和结果在 Rust 类型与 JSON 之间转换。
+`scan_parquet` 先记下数据来源，选列、筛选和分组也只是查询计划的一部分。执行 `collect()` 才得到结果，每种状态一行。把整套操作先交给 [Polars 优化器](https://docs.pola.rs/user-guide/lazy/optimizations/)，它就有机会在扫描文件时只读需要的列，跳过不符合日期条件的数据。
 
-数据已经进了 PostgreSQL、MySQL 或 SQLite，再接 [SQLx](https://github.com/launchbadge/sqlx)。要用 [`query!`](https://docs.rs/sqlx/latest/sqlx/macro.query.html) 在编译期核对 SQL，构建时得能连接到结构匹配的数据库，或备好 `.sqlx` 离线元数据。只给同事看一张静态报表，用不着为此维护数据库和服务。
+样本输出的 CSV 应该只有两组：`paid` 合计 `200`，`pending` 合计 `35`。如果 `paid` 变成了 `1199`，就要检查次年 1 月 1 日那笔订单为什么也被加了进来。重新执行会覆盖同名示例文件。
+
+看 `explain()` 时，找扫描 Parquet 的那一步，看看它要读几列，日期条件有没有放到扫描阶段。再用几条已知金额的订单对账：12 月 31 日应计入，次年 1 月 1 日应排除。已有 pandas 脚本的话，先核对两份汇总，再用自己的文件比较耗时，决定是否迁移。
+
+## 给同事一个能查明细的界面
+
+每天只要一份 CSV，脚本导出就够了。有人对某个状态的合计有疑问，想自己翻到具体订单，这时再决定把筛选、选中和查看明细做在哪里。
+
+**通过 SSH 查账。** [Ratatui](https://ratatui.rs/) 用 Rust 在终端里画列表和详情区。可以先做一个左右分栏的小程序：左边列订单，右边显示当前订单的金额和状态。程序收到方向键后改选中行，再按新的选中项绘制详情。只需输出几行查询结果，就不必维护键盘交互。
+
+**在桌面上查账。** 已有网页前端，可以用 [Tauri](https://tauri.app/) 在系统 WebView 里显示原页面。想用 Rust 写组件、让桌面和网页共用部分代码，可以试 [Dioxus](https://dioxuslabs.com/)。两者都通过了[这次输入法和无障碍调查](https://blog.wybxc.cc/blog/rust-gui-survey-2026/)的相应测试。自己的搜索框仍要试一遍：用拼音选词按回车，是否连第一条记录也一起打开了？
+
+给现有 Rust 工具加金额区间和状态开关，可以用 [egui](https://github.com/emilk/egui) 在每次绘制时描述控件，直接读取用户改过的值。表格要固定列、批量选行，详情面板还要拖动停靠，可以先用 [GPUI Kit](https://gpui-kit.com/) 的 `DataTable` 和 `Dock` 试做这两个交互。
+
+比较界面性能时，要把播放和编辑这样的操作分开看。[Minko Gechev 的音乐应用测试](https://blog.mgechev.com/2026/12/09/gpui-vs-egui/)在 Apple M1 Pro、1440 × 900、2 倍缩放下，播放时 GPUI 0.3 和 egui 0.31 的平均帧时间分别为 0.79 和 0.90 毫秒；快速编辑时，egui 用了 0.78 毫秒，GPUI 用了 0.87 毫秒。常驻内存分别是 GPUI 57.4 MB、egui 131.3 MB。这个测试没用 GPUI Kit，也没测订单表格。
+
+## 让多人查询同一份最新数据
+
+如果几个人要随时查最新订单，给每台机器同步文件就容易出现版本差异。可以把汇总逻辑放在一台服务器上，约定一个查询，例如 `GET /orders?month=2026-12&status=Done`，返回月份、状态和金额合计。
+
+用 Rust 实现时，[Axum](https://github.com/tokio-rs/axum) 把 HTTP 请求交给对应的处理函数，[Serde](https://serde.rs/) 把查询参数读进 Rust 结构体，再把结果序列化成 JSON。[Tokio](https://tokio.rs/) 提供异步运行环境，让程序等待一次数据库查询时还能处理别的请求。
+
+订单已经存在 PostgreSQL、MySQL 或 SQLite 里，可以让处理函数通过 [SQLx](https://github.com/launchbadge/sqlx) 查询。要用 [`query!`](https://docs.rs/sqlx/latest/sqlx/macro.query.html) 在编译期核对 SQL，构建时得能连接到结构匹配的数据库，或备好 `.sqlx` 离线元数据。只分发每月结算后的静态报表，就能省下维护查询服务和数据库的工作。
