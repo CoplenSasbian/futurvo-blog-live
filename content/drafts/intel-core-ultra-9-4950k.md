@@ -1,7 +1,7 @@
 ---
-title: "Intel Core Ultra 9 4950K 现身 Geekbench：单核 3695，比 285K 高 22%"
+title: "酷睿 Ultra 9 4950K 单核跑出 3,695 分，领先 22% 的对手是谁？"
 date: 2026-12-26T09:50:00+08:00
-summary: "未发布的 Intel Core Ultra 9 4950K 出现在 Geekbench 6.7，单核 3695 分。报道说比 Core Ultra 9 285K 高约 22%，比 Ryzen 9 9950X 高约 17%。但这是泄露跑分，样本、平台、功耗都没确认。"
+summary: "Geekbench 6.7 流出的成绩里，4950K 单核 3,695 分，多核 23,804 分。报道写的是 285K，配图标的却是 270K Plus，而且两项测试的胜负正好相反。"
 tags:
   - Intel
   - CPU
@@ -12,20 +12,14 @@ cover: /images/intel-core-ultra-9-4950k/cover.svg
 recommend: 40
 ---
 
-Intel 还没发布的 **Core Ultra 9 4950K** 出现在 Geekbench 6.7 里，单核得分 **3,695**。
+[Wccftech](https://wccftech.com/intel-core-ultra-9-4950k-leak-strong-single-core-performance-vs-285k-9950x3d/) 称，英特尔尚未发布的酷睿 Ultra 9 4950K 在 Geekbench 6.7 里，单核比 285K 高约 22%。但翻到同一篇报道的对比图，**3,022 分那一行写的是酷睿 Ultra 7 270K Plus**，图里没有 285K。
 
-## 泄露数据
+[这次流出的记录](https://browser.geekbench.com/v6/cpu/19629154)中，4950K 单核得了 3,695 分，比 3,022 分高约 22.3%。百分比对得上，但报道没有给出对应的 285K 成绩，没法确认是图标错了，还是正文写错了。
 
-- 单核 3,695 分。
-- 报道说比上一代 Core Ultra 9 285K 高约 **22%**。
-- 比 AMD Ryzen 9 9950X 高约 **17%**。
-- 属于 Core Ultra 4000 系列，具体型号/平台还没官方确认。
+![Wccftech 图中三款 CPU 的 Geekbench 6.7 成绩：4950K 单核最高，多核最低](/images/intel-core-ultra-9-4950k/single-multi.svg)
 
-## 怎么看
+再看多核，4950K 得了 23,804 分，比图中的 270K Plus 低约 16.3%。和图里的锐龙 9 9950X3D 相比，也是单核领先约 17.5%，多核落后约 15.4%。
 
-- 这是泄露跑分，可能是工程样品，主板、内存、散热、功耗限制都不清楚。
-- 单核强不代表多核、游戏、能效都强。
-- Intel 最近几代在能效上被 AMD 追得很紧，单核领先能不能转化成整机体验，还要等评测。
-- 如果 4950K 真的比 285K 高 22%，那对 Intel 是很大的单核提升；但 Geekbench 不是全部。
+[报道所用的 4950K 平台](https://www.ithome.com/1/046/554.htm)是英特尔的 Nova Lake-S 参考主板，三台机器的功耗限制、散热和内存设置未必相同。
 
-一句话：**单核 3695 很亮眼，但先等正式发布和完整评测。**
+如果我手上有一颗 285K，想换 CPU 缩短编译时间，我会等一次更直接的对比：在相同的功耗限制下，两颗处理器编完同一个项目各用多久？

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="482" viewBox="0 0 720 482" role="img" aria-labelledby="title desc">
+  <title id="title">双手机处理摘要要等多久？</title>
+  <desc id="desc">按报告的速度估算，预填充用时 35.6 秒，生成用时 10.2 秒。总时间按未取整数值计算，约 46 秒。</desc>
+  <rect width="720" height="482" rx="26" fill="#0e1a2c"/>
+  <g fill="#f6f9ff" font-family="Segoe UI, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+    <text x="36" y="61" font-size="36" font-weight="700">第一次让两台手机写摘要</text>
+    <text x="36" y="111" fill="#c2d0e2" font-size="27">模型已加载，未复用缓存 · 按报告速度估算</text>
+    <rect x="36" y="148" width="648" height="78" rx="12" fill="#68dfcd"/>
+    <path fill="#ffb36c" d="M48 148H539V226H48Q36 226 36 214V160Q36 148 48 148Z"/>
+    <g fill="#13243b" font-size="31" font-weight="700" text-anchor="middle">
+      <text x="287" y="198">读原文 78%</text>
+      <text x="612" y="198">写 22%</text>
+    </g>
+    <g font-size="28">
+      <circle cx="48" cy="277" r="11" fill="#ffb36c"/>
+      <text x="76" y="287">4,096 token ÷ 115 token/s</text>
+      <text x="684" y="287" text-anchor="end" fill="#ffb36c" font-weight="700">35.6 秒</text>
+      <circle cx="48" cy="335" r="11" fill="#68dfcd"/>
+      <text x="76" y="345">256 token ÷ 25 token/s</text>
+      <text x="684" y="345" text-anchor="end" fill="#68dfcd" font-weight="700">10.2 秒</text>
+    </g>
+    <path d="M36 384H684" stroke="#40536d" stroke-width="2"/>
+    <text x="36" y="443" font-size="31">从发出原文到写完摘要</text>
+    <text x="684" y="444" font-size="38" font-weight="700" text-anchor="end">约 46 秒</text>
+  </g>
+</svg>

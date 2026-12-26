@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="548" viewBox="0 0 720 548" role="img" aria-labelledby="title desc">
+  <title id="title">38 个项目的输入法和无障碍结果</title>
+  <desc id="desc">按两栏绿标分成四组：两项都绿 16 个、仅输入法绿 8 个、仅无障碍绿 3 个、都不绿 11 个。未填全两项的 16 个项目另计。</desc>
+  <rect width="720" height="548" rx="22" fill="#101d30"/>
+  <g font-family="Segoe UI, Microsoft YaHei, PingFang SC, sans-serif" fill="#f1f5f9">
+    <text x="28" y="56" font-size="36" font-weight="700" fill="#f1f5f9" text-anchor="start">输入法和无障碍测试</text>
+    <text x="28" y="105" font-size="26" font-weight="400" fill="#c4d3e7" text-anchor="start">两栏都有记录的 38 个项目，每项只计一次</text>
+    <rect x="28" y="140" width="325" height="146" rx="14" fill="#59dfb5"/>
+    <text x="190.5" y="210" font-size="62" font-weight="700" fill="#0a3034" text-anchor="middle">16</text>
+    <text x="190.5" y="259" font-size="28" font-weight="600" fill="#0a3034" text-anchor="middle">两项都获绿标</text>
+    <rect x="367" y="140" width="325" height="146" rx="14" fill="#244568"/>
+    <text x="529.5" y="210" font-size="62" font-weight="700" fill="#f1f5f9" text-anchor="middle">8</text>
+    <text x="529.5" y="259" font-size="28" font-weight="600" fill="#f1f5f9" text-anchor="middle">仅输入法获绿标</text>
+    <rect x="28" y="300" width="325" height="146" rx="14" fill="#244568"/>
+    <text x="190.5" y="370" font-size="62" font-weight="700" fill="#f1f5f9" text-anchor="middle">3</text>
+    <text x="190.5" y="419" font-size="28" font-weight="600" fill="#f1f5f9" text-anchor="middle">仅无障碍获绿标</text>
+    <rect x="367" y="300" width="325" height="146" rx="14" fill="#243951"/>
+    <text x="529.5" y="370" font-size="62" font-weight="700" fill="#f1f5f9" text-anchor="middle">11</text>
+    <text x="529.5" y="419" font-size="28" font-weight="600" fill="#f1f5f9" text-anchor="middle">两项均未获绿标</text>
+    <text x="28" y="489" font-size="25" font-weight="400" fill="#c4d3e7" text-anchor="start">绿标按原表统计，含需要额外设置的项目。</text>
+    <text x="28" y="527" font-size="25" font-weight="400" fill="#c4d3e7" text-anchor="start">来源：Jiayi Zhuang，2026 年 Rust GUI 调查</text>
+  </g>
+</svg>

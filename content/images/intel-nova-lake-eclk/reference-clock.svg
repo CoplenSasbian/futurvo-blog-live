@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="479" viewBox="0 0 720 479" role="img" aria-labelledby="title desc">
+  <title id="title">传闻中的 Nova Lake 外频调节范围</title>
+  <desc id="desc">主计算芯片可能可以跟随外部可调时钟，SoC 互连、核显和低功耗能效核可能仍用 100 MHz 基准时钟。</desc>
+  <g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+  <rect x="0" y="0" width="720" height="479" rx="22" fill="#f5f8fc"/>
+  <text x="32" y="54" font-size="34" fill="#162d47" text-anchor="start" font-weight="700">传闻中的 Nova Lake 外频调节范围</text>
+  <text x="32" y="96" font-size="24" fill="#415972" text-anchor="start" font-weight="500">据 Jaykihn 爆料绘制，英特尔尚未确认</text>
+  <rect x="32" y="126" width="240" height="116" rx="16" fill="#08756b"/>
+  <text x="152" y="173" font-size="27" fill="#ffffff" text-anchor="middle" font-weight="700">可调 eCLK</text>
+  <text x="152" y="213" font-size="25" fill="#ffffff" text-anchor="middle" font-weight="500">来自主板</text>
+  <rect x="274" y="181" width="60" height="6" rx="0" fill="#08756b"/>
+  <path d="M 330 171 l 20 13 -20 13 Z" fill="#08756b"/>
+  <rect x="351" y="126" width="337" height="116" rx="16" fill="#ffffff"/>
+  <text x="519" y="173" font-size="28" fill="#08756b" text-anchor="middle" font-weight="700">主计算芯片</text>
+  <text x="519" y="213" font-size="24" fill="#162d47" text-anchor="middle" font-weight="500">性能核、能效核、环形总线</text>
+  <rect x="32" y="266" width="240" height="116" rx="16" fill="#2559b0"/>
+  <text x="152" y="313" font-size="27" fill="#ffffff" text-anchor="middle" font-weight="700">固定 100 MHz</text>
+  <text x="152" y="353" font-size="25" fill="#ffffff" text-anchor="middle" font-weight="500">参考时钟</text>
+  <rect x="274" y="321" width="60" height="6" rx="0" fill="#2559b0"/>
+  <path d="M 330 311 l 20 13 -20 13 Z" fill="#2559b0"/>
+  <rect x="351" y="266" width="337" height="116" rx="16" fill="#ffffff"/>
+  <text x="519" y="313" font-size="28" fill="#2559b0" text-anchor="middle" font-weight="700">其他部分</text>
+  <text x="519" y="353" font-size="24" fill="#162d47" text-anchor="middle" font-weight="500">SoC 互连、核显、低功耗核</text>
+  <text x="360" y="437" font-size="28" fill="#162d47" text-anchor="middle" font-weight="700">示例：100 MHz × 20 倍频 = 2,000 MHz</text>
+  </g>
+</svg>

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="487" viewBox="0 0 720 487" role="img" aria-labelledby="title desc">
+  <title id="title">Geekbench 6.7 流出成绩对比</title>
+  <desc id="desc">图中三款处理器单核与多核分数，柱长分别从零起算，单核标尺上限 4,000 分，多核 30,000 分。</desc>
+  <g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+  <rect x="0" y="0" width="720" height="487" rx="22" fill="#f5f8fc"/>
+  <text x="32" y="54" font-size="34" fill="#162d47" text-anchor="start" font-weight="700">Geekbench 6.7 流出成绩对比</text>
+  <text x="30" y="101" font-size="25" fill="#415972" text-anchor="start" font-weight="500">处理器</text>
+  <text x="390" y="101" font-size="25" fill="#415972" text-anchor="middle" font-weight="500">单核（分）</text>
+  <text x="595" y="101" font-size="25" fill="#415972" text-anchor="middle" font-weight="500">多核（分）</text>
+  <text x="30" y="166" font-size="24" fill="#162d47" text-anchor="start" font-weight="700">酷睿 Ultra 9 4950K</text>
+  <text x="390" y="153" font-size="28" fill="#162d47" text-anchor="middle" font-weight="700">3,695</text>
+  <rect x="310" y="167" width="160" height="22" rx="4" fill="#e2eaf2"/>
+  <rect x="310" y="167" width="148" height="22" rx="4" fill="#08756b"/>
+  <text x="595" y="153" font-size="28" fill="#162d47" text-anchor="middle" font-weight="700">23,804</text>
+  <rect x="515" y="167" width="160" height="22" rx="4" fill="#e2eaf2"/>
+  <rect x="515" y="167" width="127" height="22" rx="4" fill="#08756b"/>
+  <text x="30" y="268" font-size="24" fill="#162d47" text-anchor="start" font-weight="700">酷睿 Ultra 7 270K Plus</text>
+  <text x="390" y="255" font-size="28" fill="#162d47" text-anchor="middle" font-weight="700">3,022</text>
+  <rect x="310" y="269" width="160" height="22" rx="4" fill="#e2eaf2"/>
+  <rect x="310" y="269" width="121" height="22" rx="4" fill="#2559b0"/>
+  <text x="595" y="255" font-size="28" fill="#162d47" text-anchor="middle" font-weight="700">28,425</text>
+  <rect x="515" y="269" width="160" height="22" rx="4" fill="#e2eaf2"/>
+  <rect x="515" y="269" width="152" height="22" rx="4" fill="#2559b0"/>
+  <text x="30" y="370" font-size="24" fill="#162d47" text-anchor="start" font-weight="700">锐龙 9 9950X3D</text>
+  <text x="390" y="357" font-size="28" fill="#162d47" text-anchor="middle" font-weight="700">3,146</text>
+  <rect x="310" y="371" width="160" height="22" rx="4" fill="#e2eaf2"/>
+  <rect x="310" y="371" width="126" height="22" rx="4" fill="#2559b0"/>
+  <text x="595" y="357" font-size="28" fill="#162d47" text-anchor="middle" font-weight="700">28,140</text>
+  <rect x="515" y="371" width="160" height="22" rx="4" fill="#e2eaf2"/>
+  <rect x="515" y="371" width="150" height="22" rx="4" fill="#2559b0"/>
+  <text x="30" y="430" font-size="23" fill="#415972" text-anchor="start" font-weight="500">各列从零起算，满格分别为 4,000 和 30,000 分。</text>
+  <text x="30" y="467" font-size="23" fill="#415972" text-anchor="start" font-weight="500">据 Wccftech 图表重绘，非同平台实测。</text>
+  </g>
+</svg>

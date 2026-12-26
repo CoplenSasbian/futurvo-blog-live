@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="516" viewBox="0 0 720 516" role="img" aria-labelledby="title desc">
+  <title id="title">晶圆直径和理论面积</title>
+  <desc id="desc">直径 12 英寸和 8 英寸的圆面积之比是 2.25 比 1。网格仅用于示意芯片大小。</desc>
+  <g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+  <rect x="0" y="0" width="720" height="516" rx="22" fill="#f5f8fc"/>
+  <text x="32" y="54" font-size="34" fill="#162d47" text-anchor="start" font-weight="700">晶圆直径和可用面积</text>
+  <defs><pattern id="dies" patternUnits="userSpaceOnUse" width="24" height="24"><rect x="1" y="1" width="21" height="21" rx="2" fill="#ffffff" fill-opacity="0.21"/></pattern></defs>
+  <text x="32" y="94" font-size="24" fill="#415972" text-anchor="start" font-weight="500">按圆面积计算，网格示意相同尺寸的芯片</text>
+  <circle cx="175" cy="238" r="84" fill="#2559b0"/>
+  <circle cx="175" cy="238" r="80" fill="url(#dies)"/>
+  <rect x="98" y="236" width="154" height="4" rx="0" fill="#ffffff"/>
+  <rect x="98" y="224" width="4" height="28" rx="0" fill="#ffffff"/>
+  <rect x="248" y="224" width="4" height="28" rx="0" fill="#ffffff"/>
+  <circle cx="514" cy="238" r="126" fill="#08756b"/>
+  <circle cx="514" cy="238" r="122" fill="url(#dies)"/>
+  <rect x="395" y="236" width="238" height="4" rx="0" fill="#ffffff"/>
+  <rect x="395" y="224" width="4" height="28" rx="0" fill="#ffffff"/>
+  <rect x="629" y="224" width="4" height="28" rx="0" fill="#ffffff"/>
+  <text x="175" y="403" font-size="28" fill="#162d47" text-anchor="middle" font-weight="700">8 英寸</text>
+  <text x="514" y="403" font-size="28" fill="#162d47" text-anchor="middle" font-weight="700">12 英寸</text>
+  <text x="175" y="448" font-size="31" fill="#2559b0" text-anchor="middle" font-weight="700">面积 1 倍</text>
+  <text x="514" y="448" font-size="31" fill="#08756b" text-anchor="middle" font-weight="700">面积 2.25 倍</text>
+  <text x="360" y="494" font-size="23" fill="#415972" text-anchor="middle" font-weight="500">未扣除边缘损耗，面积比不能直接当作良品数量比。</text>
+  </g>
+</svg>

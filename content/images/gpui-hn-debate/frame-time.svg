@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="550" viewBox="0 0 720 550" role="img" aria-labelledby="title desc">
+  <title id="title">播放和改谱时的平均每帧耗时</title>
+  <desc id="desc">单位：毫秒。播放时 GPUI 0.79、egui 0.90；快速改谱时 GPUI 0.87、egui 0.78。Minko Gechev 在 M1 Pro 上测得。</desc>
+  <rect width="720" height="550" rx="22" fill="#101d30"/>
+  <g font-family="Segoe UI, Microsoft YaHei, PingFang SC, sans-serif" fill="#f1f5f9">
+    <text x="34" y="56" font-size="36" font-weight="700" fill="#f1f5f9" text-anchor="start">平均每帧耗时</text>
+    <text x="686" y="54" font-size="26" font-weight="400" fill="#c4d3e7" text-anchor="end">毫秒 · 越短越好</text>
+    <rect x="34" y="81" width="652" height="2" rx="0" fill="#3a4c64"/>
+    <text x="34" y="130" font-size="28" font-weight="700" fill="#f1f5f9" text-anchor="start">播放 5 条分轨</text>
+    <text x="34" y="306" font-size="28" font-weight="700" fill="#f1f5f9" text-anchor="start">快速编辑吉他谱</text>
+    <text x="34" y="179" font-size="28" font-weight="600" fill="#59dfb5" text-anchor="start">GPUI</text>
+    <rect x="146" y="156" width="440" height="26" rx="5" fill="#243951"/>
+    <rect x="146" y="156" width="347.6" height="26" rx="5" fill="#59dfb5"/>
+    <text x="686" y="179" font-size="30" font-weight="700" fill="#f1f5f9" text-anchor="end">0.79</text>
+    <text x="34" y="232" font-size="28" font-weight="600" fill="#81c9ff" text-anchor="start">egui</text>
+    <rect x="146" y="209" width="440" height="26" rx="5" fill="#243951"/>
+    <rect x="146" y="209" width="396" height="26" rx="5" fill="#81c9ff"/>
+    <text x="686" y="232" font-size="30" font-weight="700" fill="#f1f5f9" text-anchor="end">0.90</text>
+    <text x="34" y="355" font-size="28" font-weight="600" fill="#59dfb5" text-anchor="start">GPUI</text>
+    <rect x="146" y="332" width="440" height="26" rx="5" fill="#243951"/>
+    <rect x="146" y="332" width="382.8" height="26" rx="5" fill="#59dfb5"/>
+    <text x="686" y="355" font-size="30" font-weight="700" fill="#f1f5f9" text-anchor="end">0.87</text>
+    <text x="34" y="408" font-size="28" font-weight="600" fill="#81c9ff" text-anchor="start">egui</text>
+    <rect x="146" y="385" width="440" height="26" rx="5" fill="#243951"/>
+    <rect x="146" y="385" width="343.2" height="26" rx="5" fill="#81c9ff"/>
+    <text x="686" y="408" font-size="30" font-weight="700" fill="#f1f5f9" text-anchor="end">0.78</text>
+    <rect x="34" y="445" width="652" height="2" rx="0" fill="#3a4c64"/>
+    <text x="34" y="486" font-size="25" font-weight="600" fill="#59dfb5" text-anchor="start">GPUI 0.3 · Metal</text>
+    <text x="686" y="486" font-size="25" font-weight="600" fill="#81c9ff" text-anchor="end">egui 0.31 · OpenGL</text>
+    <text x="34" y="527" font-size="25" font-weight="400" fill="#c4d3e7" text-anchor="start">Minko Gechev  /  M1 Pro  /  每种实现 1,200 帧</text>
+  </g>
+</svg>

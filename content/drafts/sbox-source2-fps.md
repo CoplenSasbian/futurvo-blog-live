@@ -1,7 +1,7 @@
 ---
-title: "s&box 换掉 Source 2：Borealis 渲染后端，帧率最高提升 3.5 倍"
+title: "s&box 换用 Borealis 渲染器，Steam Deck 上的 Construct 从 41 升到 72 FPS"
 date: 2026-12-26T09:20:00+08:00
-summary: "Facepunch 给 s&box 换了全新的 GPU 驱动 Vulkan 渲染后端 Borealis，替换 Valve 的 Source 2 渲染器。官方演示里，Ryzen 9 7950X + RX 7900 XTX 在 Construct 地图上从 169 FPS 提到 673 FPS，Steam Deck 帧时间从 23ms 降到 13.4ms。"
+summary: "Facepunch 公布了三张地图的平均帧率。Construct 在桌面 PC 上从 170 升到 329 FPS，Steam Deck 上从 41 升到 72 FPS。演示中的 673 FPS 是瞬时读数。"
 tags:
   - 游戏
   - s&box
@@ -13,32 +13,24 @@ cover: /images/sbox-source2-fps/cover.svg
 recommend: 54
 ---
 
-Facepunch 在 2026 年 12 月的 Aurora Borealis 开发更新里宣布：s&box 换掉了 Valve 的 Source 2 渲染器，改用自研的 **Borealis**——一个开源、GPU 驱动的 Vulkan 渲染后端。
+对 Steam Deck 玩家来说，s&box 这次更新最值得看的是 Construct：在 SteamOS 下，同样用 1280 × 800、低画质，平均帧率从 **41 FPS 升到 72 FPS**。平均值越过了 60，但 Facepunch 的表里没有列出最慢那 1% 的帧表现，还不能说它能稳定在 60 FPS。
 
-Facepunch 的原话很直接：“We finally fixed our shitty performance.”
+## 为什么演示里有 673 FPS？
 
-## 为什么换
+[Wccftech 12 月 10 日的报道](https://wccftech.com/garrys-mod-successor-sbox-ditches-valves-source-2-renderer-delivers-over-3x-higher-fps-without-sacrificing-visual-quality)提到了两组数：Construct 演示画面里，旧渲染器显示 169 FPS，新渲染器显示 673 FPS；报道另称平均帧率达到原来的 3.5 倍。前两个是瞬时读数，不能拿来算整段测试的平均增幅。
 
-s&box 是 Garry's Mod 的精神续作，2026 年 4 月 28 日在 Steam 上线。它要承载社区做的各种游戏，Source 2 的 CPU 驱动渲染架构成了瓶颈。Facepunch 说他们优化了多年，最后决定从零写一个 GPU 驱动的渲染器。
+更适合比较的是 [Facepunch 12 月 15 日公布的三张地图平均帧率](https://sbox.game/news/free-to-play)。桌面机用 Ryzen 9 7950X 和 Radeon RX 7900 XTX，1080p、Ultra 画质。Construct 从 170 升到 329 FPS，约快 94%；同一台电脑换成 Big City，从 460 升到 610 FPS，增幅就只有约 33%。
 
-Borealis 把“哪些物体需要渲染”的判断大量交给 GPU，减少 CPU 开销和无效渲染。
+![开发组测试：Construct、Big City、Flatgrass 三张地图的 PC 平均帧率分别增加 94%、33%、39%，Steam Deck 分别增加 76%、36%、69%](/images/sbox-source2-fps/borealis-average-fps.svg)
 
-## 官方 benchmark
+## Steam Deck 的 GPU 每帧怎么省下 9.6 毫秒？
 
-- **Ryzen 9 7950X + Radeon RX 7900 XTX，Construct 地图**：Source 2 下 169 FPS（CPU 瓶颈），Borealis 下 673 FPS（GPU 瓶颈），平均提升 3.5 倍。
-- **Steam Deck**：GPU 帧时间从 23 ms 降到 13.4 ms，降约 42%；前向渲染处理的几何从 650 万三角形降到 8 万。
-- **三张地图、高端桌面和 Steam Deck**：平均 FPS 提升 33%–94%。
-- Borealis 还为移动物体生成更准确的运动矢量，对 DLSS/FSR/XeSS 超分画质有帮助。
+s&box 允许玩家自己做游戏和地图。开发组很难提前知道一张地图会堆多少物件，更不可能逐张优化。[12 月 8 日的技术日志](https://sbox.game/news/aurora-borealis)介绍了他们的做法：把 Source 2 的渲染器换成自研的开源 Vulkan 渲染器 Borealis，游戏和编辑器都用它，换的并非整套引擎。
 
-## 要注意什么
+以前主要由 CPU 安排绘制工作。现在 GPU 自己判断哪些东西看得见，先跳过被楼房挡住的物件，再用可见性缓冲记录每个像素最前面的三角形，只为最终能看见的表面计算光照。
 
-- 这些是 Facepunch 自己的 benchmark，不是第三方评测。
-- 3.5 倍是特定地图、特定硬件的结果，不代表所有场景都 3.5 倍。
-- s&box 还在开发/预览阶段，渲染器换了不代表游戏内容、兼容性、稳定性都好了。
-- Facepunch 想逐步摆脱对 Valve 代码的依赖，Borealis 是其中一步。
+这份记录还能用来算移动物体的运动矢量。过去只有镜头运动的信息，现在物体自身的移动也能算进去。Facepunch 预计 DLSS 和 FSR 在运动画面中会更清晰。
 
-## 意义
+开发组在 Construct 上单独对比了**关闭和开启可见性缓冲**的差别。前向渲染阶段处理的三角形从 650 万个减到 8 万个，Steam Deck 的 GPU 每帧耗时从 23 降到 13.4 毫秒，省下 9.6 毫秒，约 42%。
 
-s&box 换渲染器这件事说明：**当引擎要承载社区各种负载时，CPU 驱动的老渲染架构会越来越吃力。** GPU 驱动渲染不只是“帧率更高”，还能降低 CPU 开销、改善超分运动矢量。对玩家来说，Steam Deck 这种掌机也能受益。
-
-一句话：**Borealis 是 s&box 的一次大手术，3.5 倍帧率很亮眼，但还要看长期稳定性和社区内容兼容性。**
+这测的是 GPU 忙了多久，不是整机多久交出一帧。CPU 处理游戏逻辑也可能让下一帧迟到，所以不能把 13.4 毫秒取倒数当成掌机实测帧率。上图采用的是开发组直接公布的平均 FPS，本文没有另跑基准。

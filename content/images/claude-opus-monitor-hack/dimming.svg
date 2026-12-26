@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 552" width="1080" height="552" role="img" aria-labelledby="head">
+<title id="head">人物在动，底部状态栏却一直没动</title>
+<rect x="0" y="0" width="1080" height="552" rx="24" fill="#f4f6f3"/>
+<g font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+<rect x="46" y="37" width="10" height="28" rx="4" fill="#007966"/>
+<text x="74" y="60" font-size="23" font-weight="700" fill="#007966" text-anchor="start">OLED CARE    /    情景示意，非实机屏摄</text>
+<text x="46" y="120" font-size="41" font-weight="700" fill="#122639" text-anchor="start">人物在动，底部状态栏却一直没动</text>
+<rect x="49" y="161" width="438" height="236" rx="17" fill="#162a39"/>
+<rect x="61" y="173" width="414" height="212" rx="8" fill="#558b99"/>
+<path d="M 61 337 l 125 -91 78 52 65 -39 146 65 v61 h-414z" fill="#244856"/>
+<circle cx="387" cy="226" r="26" fill="#f7d794"/>
+<rect x="80" y="339" width="377" height="28" rx="6" fill="#21323a"/>
+<rect x="93" y="344" width="22" height="18" rx="3" fill="#afc4c2"/>
+<rect x="126" y="344" width="22" height="18" rx="3" fill="#afc4c2"/>
+<rect x="159" y="344" width="22" height="18" rx="3" fill="#afc4c2"/>
+<rect x="192" y="344" width="22" height="18" rx="3" fill="#afc4c2"/>
+<rect x="225" y="344" width="22" height="18" rx="3" fill="#afc4c2"/>
+<rect x="258" y="344" width="22" height="18" rx="3" fill="#afc4c2"/>
+<rect x="336" y="348" width="101" height="9" rx="4" fill="#d5736a"/>
+<rect x="590" y="161" width="438" height="236" rx="17" fill="#162a39"/>
+<rect x="602" y="173" width="414" height="212" rx="8" fill="#273e4b"/>
+<path d="M 602 337 l 125 -91 78 52 65 -39 146 65 v61 h-414z" fill="#172a33"/>
+<circle cx="928" cy="226" r="26" fill="#707265"/>
+<rect x="621" y="339" width="377" height="28" rx="6" fill="#1e3139"/>
+<rect x="634" y="344" width="22" height="18" rx="3" fill="#5e6465"/>
+<rect x="667" y="344" width="22" height="18" rx="3" fill="#5e6465"/>
+<rect x="700" y="344" width="22" height="18" rx="3" fill="#5e6465"/>
+<rect x="733" y="344" width="22" height="18" rx="3" fill="#5e6465"/>
+<rect x="766" y="344" width="22" height="18" rx="3" fill="#5e6465"/>
+<rect x="799" y="344" width="22" height="18" rx="3" fill="#5e6465"/>
+<rect x="877" y="348" width="101" height="9" rx="4" fill="#725254"/>
+<text x="536" y="295" font-size="50" font-weight="600" fill="#007966" text-anchor="middle">→</text>
+<text x="269" y="440" font-size="28" font-weight="650" fill="#142e3a" text-anchor="middle">刚进入游戏</text>
+<text x="809" y="440" font-size="28" font-weight="650" fill="#142e3a" text-anchor="middle">固定界面持续显示后</text>
+<text x="540" y="505" font-size="23" font-weight="400" fill="#496172" text-anchor="middle">画面明暗仅作示意，不代表某台显示器的亮度、触发时间或实测降幅。</text>
+</g>
+</svg>

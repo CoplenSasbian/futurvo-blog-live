@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675">
 <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#09090b"/><stop offset=".55" stop-color="#111827"/><stop offset="1" stop-color="#0b1f2a"/></linearGradient><radialGradient id="glow" cx=".85" cy=".15" r=".75"><stop offset="0" stop-color="#a78bfa" stop-opacity=".28"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></radialGradient><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#94a3b8" stroke-opacity=".08"/></pattern></defs>
 <rect width="1200" height="675" fill="url(#bg)"/><rect width="1200" height="675" fill="url(#glow)"/><rect width="1200" height="675" fill="url(#grid)"/>
-<g font-family="Segoe UI, Microsoft YaHei, sans-serif"><text x="72" y="100" fill="#a78bfa" font-size="21" font-weight="700" letter-spacing="3">C++20 · GUI FRAMEWORK</text><text x="72" y="182" fill="#f8fafc" font-size="72" font-weight="750">Brisk</text><text x="72" y="236" fill="#cbd5e1" font-size="25">值绑定 + CSS 样式，C++ 也要声明式 UI</text></g>
+<g font-family="Segoe UI, Microsoft YaHei, sans-serif"><text x="72" y="100" fill="#a78bfa" font-size="21" font-weight="700" letter-spacing="3">C++20 · GUI FRAMEWORK</text><text x="72" y="182" fill="#f8fafc" font-size="72" font-weight="750">从 Qt 迁到 Brisk？</text><text x="72" y="236" fill="#cbd5e1" font-size="25">从设置页的一个重置按钮，看值绑定和闭源分发的条件</text></g>
 <g transform="translate(72 300)"><rect width="330" height="300" rx="22" fill="#0f172a" stroke="#334155" stroke-width="2"/><text x="24" y="42" fill="#a78bfa" font-family="Consolas, monospace" font-size="22" font-weight="700">C++20</text>
 <text x="24" y="82" fill="#cbd5e1" font-family="Consolas, monospace" font-size="16">no code generation</text>
 <text x="24" y="114" fill="#cbd5e1" font-family="Consolas, monospace" font-size="16">declarative widgets</text>
@@ -14,10 +14,10 @@
 <text x="24" y="146" fill="#cbd5e1" font-family="Consolas, monospace" font-size="16">CSS Flexbox</text>
 <text x="24" y="178" fill="#cbd5e1" font-family="Consolas, monospace" font-size="16">stylesheets</text>
 </g>
-<g transform="translate(816 300)"><rect width="330" height="300" rx="22" fill="#0f172a" stroke="#334155" stroke-width="2"/><text x="24" y="42" fill="#a78bfa" font-family="Consolas, monospace" font-size="22" font-weight="700">License</text>
-<text x="24" y="82" fill="#cbd5e1" font-family="Consolas, monospace" font-size="16">GPLv2+</text>
-<text x="24" y="114" fill="#cbd5e1" font-family="Consolas, monospace" font-size="16">commercial option</text>
-<text x="24" y="146" fill="#cbd5e1" font-family="Consolas, monospace" font-size="16">macOS / Linux</text>
-<text x="24" y="178" fill="#cbd5e1" font-family="Consolas, monospace" font-size="16">Windows</text>
+<g transform="translate(816 300)"><rect width="330" height="300" rx="22" fill="#0f172a" stroke="#334155" stroke-width="2"/><text x="24" y="42" fill="#a78bfa" font-family="Consolas, monospace" font-size="22" font-weight="700">Check terms</text>
+<text x="24" y="82" fill="#cbd5e1" font-family="Consolas, monospace" font-size="16">source license</text>
+<text x="24" y="114" fill="#cbd5e1" font-family="Consolas, monospace" font-size="16">pricing conditions</text>
+<text x="24" y="146" fill="#cbd5e1" font-family="Consolas, monospace" font-size="16">distribution</text>
+<text x="24" y="178" fill="#cbd5e1" font-family="Consolas, monospace" font-size="16">beta API</text>
 </g>
 </svg>

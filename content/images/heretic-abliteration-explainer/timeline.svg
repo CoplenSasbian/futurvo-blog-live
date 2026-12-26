@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="552" viewBox="0 0 720 552" role="img" aria-labelledby="title desc">
+  <title id="title">2026 年 Heretic 归档前后</title>
+  <desc id="desc">工具发布与归档都由原作者完成，一周后提交模型的是社区发布者。</desc>
+  <rect width="720" height="552" rx="24" fill="#101d2d"/>
+  <g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+    <text x="35" y="59" font-size="36" font-weight="700" fill="#f6f8ff" text-anchor="start">Heretic 归档前后</text>
+    <text x="678" y="58" font-size="28" font-weight="500" fill="#c4d4e5" text-anchor="end">2026 年</text>
+    <path d="M36 88H684" stroke="#3c5168" stroke-width="2"/>
+    <path d="M183 146V416" fill="none" stroke="#536880" stroke-width="4"/>
+    <circle cx="183" cy="146" r="11" fill="#87ceff"/>
+    <text x="156" y="155" font-size="25" font-weight="500" fill="#c4d4e5" text-anchor="end">11 月 8 日</text>
+    <text x="219" y="157" font-size="32" font-weight="700" fill="#87ceff" text-anchor="start">原作者发布新版本</text>
+    <text x="219" y="204" font-size="28" font-weight="500" fill="#f6f8ff" text-anchor="start">Heretic v2.1.0</text>
+    <circle cx="183" cy="282" r="11" fill="#ffb8a4"/>
+    <text x="156" y="291" font-size="25" font-weight="500" fill="#c4d4e5" text-anchor="end">11 月 28 日</text>
+    <text x="219" y="293" font-size="32" font-weight="700" fill="#ffb8a4" text-anchor="start">原仓库归档</text>
+    <text x="219" y="340" font-size="28" font-weight="500" fill="#f6f8ff" text-anchor="start">仓库只读，作者未指定继任者</text>
+    <circle cx="183" cy="418" r="11" fill="#67e4d4"/>
+    <text x="156" y="427" font-size="25" font-weight="500" fill="#c4d4e5" text-anchor="end">12 月 5 日</text>
+    <text x="219" y="429" font-size="32" font-weight="700" fill="#67e4d4" text-anchor="start">社区提交 Qwen4 修改版</text>
+    <text x="219" y="476" font-size="28" font-weight="500" fill="#f6f8ff" text-anchor="start">模型卡注明使用 v2.1.0</text>
+  </g>
+</svg>

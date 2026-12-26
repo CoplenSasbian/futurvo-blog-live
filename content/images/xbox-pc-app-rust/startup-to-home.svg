@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="492" viewBox="0 0 660 492" role="img" aria-labelledby="title desc" xml:lang="zh-CN">
+  <title id="title">Xbox 应用启动到主页可操作的用时</title>
+  <desc id="desc">据微软 Xbox Labs 的 ASUS ROG Ally X20 测试，Current 10.7 秒，Coming soon 4.6 秒，Rust 预览版 1.7 秒。</desc>
+  <g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+  <rect x="0" y="0" width="660" height="492" rx="20" fill="#f3f7f8"/>
+  <text x="32" y="51" font-size="32" fill="#102837" font-weight="700" text-anchor="start">启动 Xbox 到主页可操作</text>
+  <text x="32" y="91" font-size="23" fill="#496373" font-weight="400" text-anchor="start">Xbox Labs  ·  ASUS ROG Ally X20</text>
+  <text x="32" y="155" font-size="27" fill="#102837" font-weight="700" text-anchor="start">Rust 预览版</text>
+  <text x="628" y="155" font-size="29" fill="#117567" font-weight="700" text-anchor="end">1.7 秒</text>
+  <rect x="32" y="173" width="596" height="31" rx="5" fill="#dfe8eb"/>
+  <rect x="32" y="173" width="93.5" height="31" rx="5" fill="#117567"/>
+  <text x="32" y="256" font-size="27" fill="#102837" font-weight="700" text-anchor="start">Coming soon</text>
+  <text x="628" y="256" font-size="29" fill="#102837" font-weight="700" text-anchor="end">4.6 秒</text>
+  <rect x="32" y="274" width="596" height="31" rx="5" fill="#dfe8eb"/>
+  <rect x="32" y="274" width="253" height="31" rx="5" fill="#407695"/>
+  <text x="32" y="357" font-size="27" fill="#102837" font-weight="700" text-anchor="start">Current</text>
+  <text x="628" y="357" font-size="29" fill="#102837" font-weight="700" text-anchor="end">10.7 秒</text>
+  <rect x="32" y="375" width="596" height="31" rx="5" fill="#dfe8eb"/>
+  <rect x="32" y="375" width="588.5" height="31" rx="5" fill="#60717b"/>
+  <path d="M32 429 H628" stroke="#c7d8de" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="32" y="468" font-size="23" fill="#496373" font-weight="400" text-anchor="start">沿用微软图中的版本名。计时不含游戏加载。</text>
+  </g>
+</svg>

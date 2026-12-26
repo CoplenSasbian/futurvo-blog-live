@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="455" viewBox="0 0 720 455" role="img" aria-labelledby="title desc">
+  <title id="title">两台双路服务器的采购成本</title>
+  <desc id="desc">AMD 估算，整机成本相差 27,422 美元，内存差额约占 82%。</desc>
+  <g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+  <rect x="0" y="0" width="720" height="455" rx="22" fill="#f5f8fc"/>
+  <text x="32" y="54" font-size="34" fill="#162d47" text-anchor="start" font-weight="700">两台双路服务器的采购成本</text>
+  <rect x="36" y="82" width="24" height="24" rx="4" fill="#08756b"/>
+  <text x="72" y="104" font-size="25" fill="#162d47" text-anchor="start" font-weight="500">内存</text>
+  <rect x="179" y="82" width="24" height="24" rx="4" fill="#2559b0"/>
+  <text x="215" y="104" font-size="25" fill="#162d47" text-anchor="start" font-weight="500">处理器、机箱和存储</text>
+  <text x="36" y="157" font-size="27" fill="#162d47" text-anchor="start" font-weight="700">EPYC 9746</text>
+  <text x="677" y="157" font-size="27" fill="#162d47" text-anchor="end" font-weight="700">72,603 美元</text>
+  <rect x="36" y="173" width="289" height="54" rx="4" fill="#08756b"/>
+  <rect x="327" y="173" width="174" height="54" rx="4" fill="#2559b0"/>
+  <text x="180.5" y="210" font-size="26" fill="#ffffff" text-anchor="middle" font-weight="700">45,240</text>
+  <text x="413" y="210" font-size="26" fill="#ffffff" text-anchor="middle" font-weight="700">27,363</text>
+  <text x="36" y="277" font-size="27" fill="#162d47" text-anchor="start" font-weight="700">Xeon 6980P</text>
+  <text x="677" y="277" font-size="27" fill="#162d47" text-anchor="end" font-weight="700">100,025 美元</text>
+  <rect x="36" y="293" width="434" height="54" rx="4" fill="#08756b"/>
+  <rect x="472" y="293" width="204" height="54" rx="4" fill="#2559b0"/>
+  <text x="253" y="330" font-size="26" fill="#ffffff" text-anchor="middle" font-weight="700">67,860</text>
+  <text x="573" y="330" font-size="26" fill="#ffffff" text-anchor="middle" font-weight="700">32,165</text>
+  <text x="36" y="394" font-size="27" fill="#08756b" text-anchor="start" font-weight="700">内存差价 22,620 美元，占整机差价的 82%</text>
+  <text x="36" y="434" font-size="23" fill="#415972" text-anchor="start" font-weight="500">按 AMD 公告脚注 9xx6-136 估算，非实际报价</text>
+  </g>
+</svg>

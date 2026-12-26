@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 590" width="1080" height="590" role="img" aria-labelledby="head">
+<title id="head">两次都交回了三条记录，哪次丢了信息？</title>
+<rect x="0" y="0" width="1080" height="590" rx="24" fill="#f4f6f3"/>
+<g font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+<rect x="46" y="37" width="10" height="28" rx="4" fill="#007966"/>
+<text x="74" y="60" font-size="23" font-weight="700" fill="#007966" text-anchor="start">AI 编辑记录    /    虚构的书目整理示例</text>
+<text x="46" y="120" font-size="41" font-weight="700" fill="#122639" text-anchor="start">两次都交回了三条记录，哪次丢了信息？</text>
+<rect x="46" y="155" width="312" height="284" rx="16" fill="#e2ece9"/>
+<text x="70" y="203" font-size="29" font-weight="650" fill="#005448" text-anchor="start">原始书目</text>
+<text x="70" y="262" font-size="28" font-weight="400" fill="#193342" text-anchor="start">01   书名 / 译者</text>
+<text x="70" y="328" font-size="28" font-weight="400" fill="#193342" text-anchor="start">02   书名 / 译者</text>
+<text x="70" y="394" font-size="28" font-weight="400" fill="#193342" text-anchor="start">03   书名 / 译者</text>
+<rect x="383" y="155" width="312" height="284" rx="16" fill="#e2ece9"/>
+<text x="407" y="203" font-size="29" font-weight="650" fill="#005448" text-anchor="start">只整理格式</text>
+<text x="407" y="262" font-size="28" font-weight="400" fill="#193342" text-anchor="start">01   书名 · 译者</text>
+<text x="407" y="328" font-size="28" font-weight="400" fill="#193342" text-anchor="start">02   书名 · 译者</text>
+<text x="407" y="394" font-size="28" font-weight="400" fill="#193342" text-anchor="start">03   书名 · 译者</text>
+<rect x="720" y="155" width="312" height="284" rx="16" fill="#f9e7df"/>
+<text x="744" y="203" font-size="29" font-weight="650" fill="#973b25" text-anchor="start">同时省略了译者</text>
+<text x="744" y="262" font-size="28" font-weight="400" fill="#193342" text-anchor="start">01   书名 · —</text>
+<text x="744" y="328" font-size="28" font-weight="400" fill="#193342" text-anchor="start">02   书名 · —</text>
+<text x="744" y="394" font-size="28" font-weight="400" fill="#193342" text-anchor="start">03   书名 · —</text>
+<text x="48" y="495" font-size="29" font-weight="600" fill="#183849" text-anchor="start">只看条数：3 → 3。</text>
+<text x="48" y="545" font-size="25" font-weight="400" fill="#384f5b" text-anchor="start">再看内容：右栏三条记录里的译者都没了，读者却不一定看得出来。</text>
+</g>
+</svg>

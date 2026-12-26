@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 518" width="720" height="518" role="img" aria-labelledby="title desc">
+  <title id="title">VODKA 的最后三天</title>
+  <desc id="desc">2026 年 12 月 22 日 GitHub 处理仓库，23 日作者在站外更新，24 日宣布停发。版权通知不能证明停发的直接原因。</desc>
+  <g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+  <rect x="0" y="0" width="720" height="518" rx="24" fill="#f1f5fc"/>
+  <text x="36" y="62" font-size="36" fill="#14263e" font-weight="700" text-anchor="start">VODKA 从下架到停发</text>
+  <text x="682" y="60" font-size="27" fill="#475e78" font-weight="400" text-anchor="end">2026 年 12 月</text>
+  <line x1="36" y1="92" x2="684" y2="92" stroke="#cad5e4" stroke-width="2"/>
+  <line x1="139" y1="157" x2="139" y2="407" stroke="#a0b3d4" stroke-width="5"/>
+  <text x="34" y="164" font-size="29" fill="#14263e" font-weight="700" text-anchor="start">22 日</text>
+  <circle cx="139" cy="154" r="16" fill="#254ed6"/>
+  <circle cx="139" cy="154" r="6" fill="#f1f5fc"/>
+  <text x="180" y="164" font-size="31" fill="#254ed6" font-weight="700" text-anchor="start">GitHub 处理版权通知</text>
+  <text x="180" y="212" font-size="27" fill="#334b67" font-weight="400" text-anchor="start">共 2,441 个，含主仓库和派生仓库</text>
+  <text x="34" y="289" font-size="29" fill="#14263e" font-weight="700" text-anchor="start">23 日</text>
+  <circle cx="139" cy="279" r="16" fill="#007465"/>
+  <circle cx="139" cy="279" r="6" fill="#f1f5fc"/>
+  <text x="180" y="289" font-size="31" fill="#007465" font-weight="700" text-anchor="start">SKUZA 在站外发布 0.9.2</text>
+  <text x="180" y="337" font-size="27" fill="#334b67" font-weight="400" text-anchor="start">仓库下架后，作者仍在更新</text>
+  <text x="34" y="414" font-size="29" fill="#14263e" font-weight="700" text-anchor="start">24 日</text>
+  <circle cx="139" cy="404" r="16" fill="#9e3c26"/>
+  <circle cx="139" cy="404" r="6" fill="#f1f5fc"/>
+  <text x="180" y="414" font-size="31" fill="#9e3c26" font-weight="700" text-anchor="start">SKUZA 宣布项目结束</text>
+  <text x="180" y="462" font-size="27" fill="#334b67" font-weight="400" text-anchor="start">停止开发、维护和分发，未说明原因</text>
+  </g>
+</svg>

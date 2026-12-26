@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 540" width="720" height="540" role="img" aria-labelledby="title desc">
+  <title id="title">从主机首发到 PC 版要等多久？</title>
+  <desc id="desc">GTA V 相隔 574 天，荒野大镖客 2 相隔 375 天。若 GTA VI 在 2027 年第一季度上市，间隔将为 43 到 132 天，尚未确定。</desc>
+  <g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+  <rect x="0" y="0" width="720" height="540" rx="24" fill="#17192e"/>
+  <text x="36" y="60" font-size="36" fill="#f8fafc" font-weight="700" text-anchor="start">从主机首发到 PC 版要等多久？</text>
+  <text x="36" y="108" font-size="27" fill="#c2cede" font-weight="400" text-anchor="start">按两次首发日期之差计算，单位：天</text>
+  <text x="36" y="171" font-size="30" fill="#f8fafc" font-weight="700" text-anchor="start">GTA V</text>
+  <text x="684" y="171" font-size="31" fill="#6be3d4" font-weight="700" text-anchor="end">574 天</text>
+  <rect x="36" y="191" width="648" height="20" rx="10" fill="#333751"/>
+  <rect x="36" y="191" width="620" height="20" rx="10" fill="#6be3d4"/>
+  <text x="36" y="282" font-size="30" fill="#f8fafc" font-weight="700" text-anchor="start">荒野大镖客 2</text>
+  <text x="684" y="282" font-size="31" fill="#6be3d4" font-weight="700" text-anchor="end">375 天</text>
+  <rect x="36" y="302" width="648" height="20" rx="10" fill="#333751"/>
+  <rect x="36" y="302" width="405" height="20" rx="10" fill="#6be3d4"/>
+  <text x="36" y="393" font-size="30" fill="#ffca75" font-weight="700" text-anchor="start">GTA VI · 一季度传闻</text>
+  <text x="684" y="393" font-size="31" fill="#ffca75" font-weight="700" text-anchor="end">43 至 132 天</text>
+  <rect x="36" y="413" width="648" height="20" rx="10" fill="#333751"/>
+  <line x1="36" y1="423" x2="82" y2="423" stroke="#ffca75" stroke-width="4" stroke-dasharray="6 5"/>
+  <rect x="82" y="413" width="97" height="20" rx="10" fill="#ffca75"/>
+  <circle cx="82" cy="423" r="11" fill="#ffca75"/>
+  <text x="36" y="495" font-size="27" fill="#ffca75" font-weight="400" text-anchor="start">橙色区间：2027 年 1 月 1 日至 3 月 31 日</text>
+  </g>
+</svg>

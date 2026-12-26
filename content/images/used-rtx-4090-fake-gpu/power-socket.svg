@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="490" viewBox="0 0 660 490" role="img" aria-labelledby="title desc" xml:lang="zh-CN">
+  <title id="title">12VHPWR 供电口检查位置</title>
+  <desc id="desc">插座正面示意，检查两排大触点周围的塑料和线缆插头。高亮上排仅示意检查位置。</desc>
+  <g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+  <rect x="0" y="0" width="660" height="490" rx="20" fill="#f3f7f8"/>
+  <text x="34" y="52" font-size="32" fill="#102837" font-weight="700" text-anchor="start">断电后检查 12VHPWR 插座</text>
+  <text x="34" y="92" font-size="23" fill="#496373" font-weight="400" text-anchor="start">看触点周围的塑料有没有发黄、焦黑或变形</text>
+  <rect x="216" y="292" width="228" height="60" rx="10" fill="#324d5a"/>
+  <rect x="90" y="143" width="480" height="164" rx="12" fill="#324d5a"/>
+  <rect x="113" y="165" width="57" height="52" rx="7" fill="#112b38" stroke="#ffb157" stroke-width="5"/>
+  <rect x="133" y="181" width="17" height="20" rx="2" fill="#e4edf2"/>
+  <rect x="188" y="165" width="57" height="52" rx="7" fill="#112b38" stroke="#ffb157" stroke-width="5"/>
+  <rect x="208" y="181" width="17" height="20" rx="2" fill="#e4edf2"/>
+  <rect x="263" y="165" width="57" height="52" rx="7" fill="#112b38" stroke="#ffb157" stroke-width="5"/>
+  <rect x="283" y="181" width="17" height="20" rx="2" fill="#e4edf2"/>
+  <rect x="338" y="165" width="57" height="52" rx="7" fill="#112b38" stroke="#ffb157" stroke-width="5"/>
+  <rect x="358" y="181" width="17" height="20" rx="2" fill="#e4edf2"/>
+  <rect x="413" y="165" width="57" height="52" rx="7" fill="#112b38" stroke="#ffb157" stroke-width="5"/>
+  <rect x="433" y="181" width="17" height="20" rx="2" fill="#e4edf2"/>
+  <rect x="488" y="165" width="57" height="52" rx="7" fill="#112b38" stroke="#ffb157" stroke-width="5"/>
+  <rect x="508" y="181" width="17" height="20" rx="2" fill="#e4edf2"/>
+  <rect x="113" y="231" width="57" height="52" rx="7" fill="#112b38" stroke="#7e99a4" stroke-width="3"/>
+  <rect x="133" y="247" width="17" height="20" rx="2" fill="#e4edf2"/>
+  <rect x="188" y="231" width="57" height="52" rx="7" fill="#112b38" stroke="#7e99a4" stroke-width="3"/>
+  <rect x="208" y="247" width="17" height="20" rx="2" fill="#e4edf2"/>
+  <rect x="263" y="231" width="57" height="52" rx="7" fill="#112b38" stroke="#7e99a4" stroke-width="3"/>
+  <rect x="283" y="247" width="17" height="20" rx="2" fill="#e4edf2"/>
+  <rect x="338" y="231" width="57" height="52" rx="7" fill="#112b38" stroke="#7e99a4" stroke-width="3"/>
+  <rect x="358" y="247" width="17" height="20" rx="2" fill="#e4edf2"/>
+  <rect x="413" y="231" width="57" height="52" rx="7" fill="#112b38" stroke="#7e99a4" stroke-width="3"/>
+  <rect x="433" y="247" width="17" height="20" rx="2" fill="#e4edf2"/>
+  <rect x="488" y="231" width="57" height="52" rx="7" fill="#112b38" stroke="#7e99a4" stroke-width="3"/>
+  <rect x="508" y="247" width="17" height="20" rx="2" fill="#e4edf2"/>
+  <rect x="243" y="313" width="24" height="22" rx="4" fill="#132e3d"/>
+  <rect x="293" y="313" width="24" height="22" rx="4" fill="#132e3d"/>
+  <rect x="343" y="313" width="24" height="22" rx="4" fill="#132e3d"/>
+  <rect x="393" y="313" width="24" height="22" rx="4" fill="#132e3d"/>
+  <path d="M90 124 H570 M90 124 v9 M570 124 v9" stroke="#af560e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M445 329 H479" stroke="#496373" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <text x="488" y="337" font-size="22" fill="#496373" font-weight="400" text-anchor="start">信号触点</text>
+  <text x="330" y="387" font-size="22" fill="#8c470a" font-weight="700" text-anchor="middle">橙框示意上排检查位置，实际要看两排</text>
+  <rect x="24" y="411" width="612" height="58" rx="12" fill="#fee5cf"/>
+  <text x="330" y="450" font-size="26" fill="#783405" font-weight="700" text-anchor="middle">发现熔化或明显变形，停止通电测试</text>
+  </g>
+</svg>

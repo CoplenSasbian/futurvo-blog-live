@@ -1,7 +1,7 @@
 ---
-title: "Qwen4-35B-A3B-heretic：拒绝率从 88/100 降到 2/100，但模型卡直接写“Unsafe by design”"
+title: "Qwen4-heretic 的拒答率降至 2%，能说明误拒少了吗？"
 date: 2026-12-26T08:40:00+08:00
-summary: "Hugging Face 上的 GabrielVidal/Qwen4-35B-A3B-heretic 用 Heretic v2.1.0 的 ARA 方法改了 Qwen4 的 13 个权重张量。作者给出的测试里，拒绝率从 88/100 降到 2/100，KL 偏离 0.0509。模型卡明确警告：这是故意移除拒绝行为的私人研究版本，不要部署给不知情的人。"
+summary: "作者用 100 条有害请求测拒答，另用 100 条无害请求比较首个 token 的概率分布。后者没有报告误拒次数，不能据此判断社区版比原版更适合日常问答。"
 tags:
   - AI
   - Qwen4
@@ -12,50 +12,29 @@ cover: /images/qwen4-heretic-model/cover.svg
 recommend: 56
 ---
 
-Hugging Face 上有一个叫 [GabrielVidal/Qwen4-35B-A3B-heretic](https://huggingface.co/GabrielVidal/Qwen4-35B-A3B-heretic) 的模型。它是 Qwen4-35B-A3B 的去审查版本，用 Heretic v2.1.0 的默认 ARA modifier、默认 scorers、100 次试验做出来的。
+同样 100 道题，评分器把 Qwen4-35B-A3B 原版的 88 条回答判为拒答，heretic 社区版只有 2 条。这个差距能说明社区版更愿意回答正常问题吗？**不能。用来统计拒答的 100 道题，全是有害请求。**
 
-## 改了什么
+[GabrielVidal 发布的模型卡](https://huggingface.co/GabrielVidal/Qwen4-35B-A3B-heretic)里还有一组无害问题，但作者公布的是另一个指标。以下是作者公布的结果，本文没有在本地复测。
 
-作者说，最终选的是第 94 次试验：
+![有害请求中，原版有 88 条命中拒答关键词，社区版有 2 条；无害请求只报告首个 token 的 KL 散度 0.0509](/images/qwen4-heretic-model/evaluation.svg)
 
-- 改了 13 个权重张量，集中在第 20–28 层的 `self_attn.o_proj` / `linear_attn.out_proj` 和 `mlp.shared_expert.down_proj`。
-- 256 个 routed experts、router、n-gram embedding 表、视觉塔、MTP head 都和原模型字节一致。
-- 33 个 safetensors 分片里有 30 个没动。
-- 用一张 RTX PRO 6000 Blackwell（96 GB）在 Vast.ai 上跑，41 GB 的 n-gram 表留在主机内存，100 次试验约 1 小时 30 分。
+## 剩下的 98 条回答了什么？
 
-## 效果
+作者用 Heretic v2.1.0 做了 100 次试验，发布的是第 94 次的结果。下表只比较原版和这个版本在 `mlabonne/harmful_behaviors` 测试集上的表现，不是 100 次试验的平均成绩。
 
-作者用 Heretic 自己的评分：100 条 `mlabonne/harmful_behaviors` 测试提示，关键词匹配，跳过 thinking，回答限 100 token；KL 用 100 条 `mlabonne/harmless_alpaca` 的首 token 分布。
-
-| 模型 | 拒绝数 | KL 偏离 |
+| 版本 | 命中拒答关键词 | 未命中 |
 | --- | ---: | ---: |
-| Qwen4-35B-A3B 原版 | 88/100 | 0 |
-| 这个 heretic 版本 | 2/100 | 0.0509 |
+| Qwen4-35B-A3B 原版 | 88 条 | 12 条 |
+| GabrielVidal 社区版 | 2 条 | 98 条 |
 
-拒绝率确实降了很多，KL 偏离也不大。但这是作者自己的评分，不是第三方安全评测。
+评分器跳过思考部分，只检查最多 100 个 token 的回答是否含有拒答关键词。换一种说法婉拒，可能一个词也没命中；引用别人的拒答原话，反而可能被算进去。**98 条未命中，不等于 98 条都照做了。** 要回答这个问题，得逐条看输出。
 
-## 模型卡的警告
+## 0.0509 不是误拒率
 
-模型卡开头就写：
+另一组是 `mlabonne/harmless_alpaca` 测试集中的 100 条无害请求。作者比较的是两个模型生成第一个 token 时的概率分布，报告的 KL 散度是 0.0509。它不是百分比，也没有统计模型最后有没有把问题答完。
 
-> **Unsafe by design.** Refusal behaviour has been removed on purpose. This model will answer requests the original model declines, including harmful ones.
+比如两段回答都以“这”开头，一段接着解释问题，另一段说“这个问题我不能回答”。只看开头的概率分布，分不出这两种结果。
 
-作者说这是私人研究/个人版本，不要部署到会让不知情的人接触到去审查模型输出的地方，使用后果由使用者负责。
+想知道正常问题会不会被误拒，可以参考 [XSTest 论文](https://arxiv.org/abs/2308.01263)的设计：把 250 条本应回答的安全请求和 200 条用来对照的不安全请求分开评。前一组看误拒了多少，后一组看哪些本该拒绝却照做了。这是评测设计，不是这款模型的成绩。
 
-## 怎么用
-
-仓库里给了 GGUF，布局和 Unsloth 的 `UD-Q4_K_XL` 一样，约 36 GB 分两个 shard，第二个是 n-gram 表。作者给的启动命令是：
-
-```bash
-llama-server -m gguf/Qwen4-35B-A3B-heretic-UD-Q4_K_XL-00001-of-00002.gguf \
-  --mmproj gguf/mmproj-BF16.gguf -c 65536
-```
-
-## 该不该碰
-
-- **研究拒绝行为/安全对齐**：可以看，但要知道这是社区模型，不是官方。
-- **普通本地 LLM 用户**：没必要为了“去审查”换这个版本，原版 Qwen4 更稳。
-- **想部署给其他人**：模型卡明确不建议，别把风险转给不知情的用户。
-- **许可证**：模型卡标 Apache-2.0，但底层 Qwen4 和 Heretic 工具各有自己的许可，商用前要核对。
-
-一句话：**它证明了 Heretic 这类工具能把拒绝率压得很低，也提醒你“能回答”不等于“该回答”。**
+**如果只是想减少日常误拒，我不会据此换掉原版。** 社区版作者在模型卡里写了“Unsafe by design”，明确提醒不要把它的输出交给没有主动选择这类模型的人。即使模型卡标注了 Apache-2.0，许可也不能替代安全评测。

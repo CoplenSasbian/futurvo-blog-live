@@ -1,7 +1,7 @@
 ---
-title: "Rust 2026 新库盘点：GPUI Kit、uv、Polars、Ratatui 之外还有什么"
+title: "2026 年选 Rust 工具和库，哪些装上就能用，哪些要写进程序？"
 date: 2026-12-26T08:10:00+08:00
-summary: "2026 年的 Rust 生态不再只有 Web 后端。GUI 有 GPUI Kit、egui、Dioxus、Tauri；数据和 CLI 有 uv、Polars、Ratatui、Ruff；后端还是 Axum、Tokio、SQLx。按用途分，比按 star 排名更有用。"
+summary: "拿 Ruff 官方的同一段 Python 代码实测，换目标版本和规则后，诊断从 3 项变成 2 项、1 项。再看 Polars、Ratatui、GPUI Kit 和 Axum 各适合接手项目的哪一部分。"
 tags:
   - Rust
   - 开源
@@ -13,36 +13,48 @@ cover: /images/rust-2026-new-libraries/cover.svg
 recommend: 68
 ---
 
-Rust 的库越来越多，但“2026 年最火”这个问题很难有统一答案。按用途分，下面这些是今年讨论度比较高的项目。
+想给一个 Python 数据项目加代码检查、做报表，再把结果交给同事看，需要先建 Rust 工程吗？前两步都不用。到第三步，得看同事要的是一条命令、一个窗口，还是一个网址。
 
-## GUI / 桌面
+## 不写 Rust，先把 Python 项目检查一遍
 
-- **[GPUI Kit](https://gpui-kit.com/)**：Longbridge 做的 GPUI 组件库，1.1 已有 75+ 组件、表格、编辑器、Dock、无障碍和测试。想用 Rust 写信息密集的桌面应用，值得先看它。
-- **[egui](https://github.com/emilk/egui)**：立即模式 GUI，上手快，工具面板和调试界面首选。0.31 在 Minko Gechev 的测试里 RSS 131.3 MB，播放帧时间 0.90 ms。
-- **[Dioxus](https://dioxuslabs.com/)**：React 风格的 Rust UI，支持桌面、Web、移动端。Fission 的 2026 调查里，Dioxus 在输入法、无障碍、可用性三项都拿到绿色。
-- **[Tauri](https://tauri.app/)**：用 Rust 做后端、WebView 做前端，适合已有 Web 团队。体积比 Electron 小，但内存还是 WebView 级别。
+[uv](https://docs.astral.sh/uv/) 管 Python 项目和依赖，[Ruff](https://docs.astral.sh/ruff/) 检查和格式化代码。两者用 Rust 写，但你用的是命令行程序。
 
-## 数据 / CLI
+我在 Windows 上用 uv 0.14.0 建了一个 Python 3.12 项目，把 [Ruff 教程](https://docs.astral.sh/ruff/tutorial/)的求和函数放到 `src/numbers/calculate.py`。它从 `typing` 导入 `Iterable`，空一行又写了 `import os`，函数里没有用 `os`。
 
-- **[uv](https://docs.astral.sh/uv/)**：Rust 写的 Python 包管理器和项目工具，速度是最大卖点。Python 开发者今年很难绕开它。
-- **[Polars](https://pola.rs/)**：Rust 写的 DataFrame 库，Python 侧也很火。适合大数据量、列式处理，不是 pandas 的简单替代。
-- **[Ratatui](https://ratatui.rs/)**：终端 UI 库，TUI 工具的好选择。轻、快，适合 CLI 仪表盘和交互式工具。
-- **[Ruff](https://docs.astral.sh/ruff/)**：Rust 写的 Python linter/formatter，速度快，已经成了很多 Python 项目的默认工具。
+同一份文件，Ruff 0.17.8 给出三种结果。下面的命令在项目根目录执行，`--isolated` 排除本地配置干扰。
 
-## 后端
+```sh
+ruff check --isolated --target-version py312 src/numbers/calculate.py
+ruff check --isolated --target-version py38 src/numbers/calculate.py
+ruff check --isolated --target-version py312 --select F src/numbers/calculate.py
+```
 
-- **[Axum](https://github.com/tokio-rs/axum)**：Tokio 官方的 Web 框架，类型安全、生态稳，适合新 Rust 后端。
-- **[Tokio](https://tokio.rs/)**：异步运行时，Rust 网络服务的基础设施。
-- **[SQLx](https://github.com/launchbadge/sqlx)**：异步 SQL 库，编译期检查查询，支持 Postgres/MySQL/SQLite。
-- **[Serde](https://serde.rs/)**：序列化/反序列化事实标准，几乎所有 Rust 项目都会用到。
+![三次检查的诊断矩阵：目标为 Python 3.12 时报三项，3.8 时报两项，3.12 仅开 F 规则时报一项](/images/rust-2026-new-libraries/ruff-checks.svg)
 
-## 怎么选
+三次都报了未使用的 `os`（F401）。前两次还要求整理导入顺序（I001）。只有第一次建议把 `Iterable` 改从 `collections.abc` 导入（[UP035](https://docs.astral.sh/ruff/rules/deprecated-import/)）。第三次少报两项，是因为只选了 F 类规则，文件还没改。
 
-- **写桌面应用**：GPUI Kit（重界面、低内存）或 egui（工具面板、快速迭代）。
-- **写跨平台 Web 风格应用**：Tauri 或 Dioxus。
-- **写 Python 工具链**：uv + Ruff。
-- **做数据**：Polars。
-- **写终端工具**：Ratatui。
-- **写后端**：Axum + Tokio + SQLx + Serde。
+按第一次的条件加上 `--fix`，Ruff 删除了 `import os`，也改了 `Iterable` 的来源。再次检查得到 `All checks passed!`。要让本机和持续集成跑出同一结果，除了固定 Ruff 版本，还要对齐目标 Python 版本和规则集。
 
-一句话：**Rust 2026 的看点不是“又一个框架”，而是每个细分领域都有了能打的默认选项。**
+![Ruff 0.17.8 三次检查的命令行输出，修复后的 Python 3.12 检查通过](/images/rust-2026-new-libraries/ruff-run.png)
+
+*本机复测报告截图。把同一份示例另存为 `ruff-sample.py`，用 `--output-format concise` 显示行号和错误码。底部是修复后再查的结果。*
+
+## 生成报表，还是做一个交互工具
+
+只想从一批 Parquet 文件里选三列、筛出本月记录再汇总，可以直接用 [Polars](https://pola.rs/) 的 Python 接口。用 `scan_parquet` 建立惰性查询，把筛选和选列写在 `collect()` 前面，[优化器](https://docs.pola.rs/user-guide/lazy/optimizations/)就有机会在扫描时少读一些数据。先看 `explain()` 里的扫描计划，再决定要不要把现有 pandas 脚本迁过去。
+
+如果同事只在 SSH 里操作，要用方向键翻记录、切换筛选条件，才值得写个 [Ratatui](https://ratatui.rs/) 终端程序。每天只导出一次 CSV，原脚本就够了。
+
+## 同事需要一个桌面窗口
+
+已有网页想打包到桌面，先看 [Tauri](https://tauri.app/)，前端仍用系统 WebView。想用 Rust 写组件、让桌面和网页共用部分代码，试 [Dioxus](https://dioxuslabs.com/)。两者在[这次输入法和无障碍调查](https://blog.wybxc.cc/blog/rust-gui-survey-2026/)里都通过了相应测试。自己的搜索框还要试一次：用拼音选词按回车，会不会连第一条记录也一起打开？
+
+要在现有工具里加几个调参控件，[egui](https://github.com/emilk/egui) 可以每帧直接描述界面。要让用户固定列、批量选行、拖动停靠面板，[GPUI Kit](https://gpui-kit.com/) 有现成的 `DataTable` 和 `Dock`。
+
+[Minko Gechev 的音乐应用测试](https://blog.mgechev.com/2026/12/09/gpui-vs-egui/)能说明为什么不宜只排一个名次。Apple M1 Pro、1440 × 900、2 倍缩放下，播放时 GPUI 0.3 和 egui 0.31 的平均帧时间分别为 0.79 和 0.90 毫秒，快速编辑时反而是 egui 较短（0.78 对 0.87 毫秒）。常驻内存则是 GPUI 57.4 MB、egui 131.3 MB。这测的是音乐应用，没用 GPUI Kit，不能据此估算报表窗口要占多少内存。
+
+## 多人要查同一份数据
+
+如果每个人都得拿到最新结果，做一个查询接口比给每台电脑同步文件更合适。[Axum](https://github.com/tokio-rs/axum) 接 HTTP 请求，[Tokio](https://tokio.rs/) 负责异步运行，[Serde](https://serde.rs/) 把查询条件和结果在 Rust 类型与 JSON 之间转换。
+
+数据已经进了 PostgreSQL、MySQL 或 SQLite，再接 [SQLx](https://github.com/launchbadge/sqlx)。要用 [`query!`](https://docs.rs/sqlx/latest/sqlx/macro.query.html) 在编译期核对 SQL，构建时得能连接到结构匹配的数据库，或备好 `.sqlx` 离线元数据。只给同事看一张静态报表，用不着为此维护数据库和服务。

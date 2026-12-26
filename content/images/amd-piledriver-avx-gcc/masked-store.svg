@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 635" width="1080" height="635" role="img" aria-labelledby="head">
+<title id="head">同一处改动，写入的比例决定快慢</title>
+<rect x="0" y="0" width="1080" height="635" rx="24" fill="#f4f6f3"/>
+<g font-family="Segoe UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+<rect x="46" y="37" width="10" height="28" rx="4" fill="#007966"/>
+<text x="74" y="60" font-size="23" font-weight="700" fill="#007966" text-anchor="start">AMD FX-8370E   /   TSVC s272 类循环</text>
+<text x="46" y="120" font-size="41" font-weight="700" fill="#122639" text-anchor="start">同一处改动，写入的比例决定快慢</text>
+<rect x="48" y="163" width="28" height="21" rx="4" fill="#597496"/>
+<text x="87" y="182" font-size="24" font-weight="400" fill="#142e3a" text-anchor="start">改动前</text>
+<rect x="268" y="163" width="28" height="21" rx="4" fill="#00836c"/>
+<text x="307" y="182" font-size="24" font-weight="400" fill="#142e3a" text-anchor="start">改动后</text>
+<text x="1031" y="182" font-size="24" font-weight="400" fill="#496172" text-anchor="end">耗时（秒） · 越短越好</text>
+<text x="49" y="260" font-size="29" font-weight="700" fill="#223644" text-anchor="start">0%</text>
+<rect x="170" y="226" width="61.776" height="22" rx="5" fill="#597496"/>
+<text x="246.776" y="246" font-size="25" font-weight="400" fill="#142e3a" text-anchor="start">0.198</text>
+<rect x="170" y="255" width="260.20799999999997" height="22" rx="5" fill="#00836c"/>
+<text x="445.20799999999997" y="276" font-size="25" font-weight="400" fill="#142e3a" text-anchor="start">0.834</text>
+<text x="49" y="347" font-size="29" font-weight="700" fill="#223644" text-anchor="start">1%</text>
+<rect x="170" y="313" width="219.024" height="22" rx="5" fill="#597496"/>
+<text x="404.024" y="333" font-size="25" font-weight="400" fill="#142e3a" text-anchor="start">0.702</text>
+<rect x="170" y="342" width="280.488" height="22" rx="5" fill="#00836c"/>
+<text x="465.488" y="363" font-size="25" font-weight="400" fill="#142e3a" text-anchor="start">0.899</text>
+<text x="49" y="434" font-size="29" font-weight="700" fill="#223644" text-anchor="start">2%</text>
+<rect x="170" y="400" width="346.32000000000005" height="22" rx="5" fill="#597496"/>
+<text x="531.32" y="420" font-size="25" font-weight="400" fill="#142e3a" text-anchor="start">1.110</text>
+<rect x="170" y="429" width="308.568" height="22" rx="5" fill="#00836c"/>
+<text x="493.568" y="450" font-size="25" font-weight="400" fill="#142e3a" text-anchor="start">0.989</text>
+<text x="49" y="521" font-size="29" font-weight="700" fill="#223644" text-anchor="start">5%</text>
+<rect x="170" y="487" width="721.3439999999999" height="22" rx="5" fill="#597496"/>
+<text x="906.3439999999999" y="507" font-size="25" font-weight="400" fill="#142e3a" text-anchor="start">2.312</text>
+<rect x="170" y="516" width="396.24" height="22" rx="5" fill="#00836c"/>
+<text x="581.24" y="537" font-size="25" font-weight="400" fill="#142e3a" text-anchor="start">1.270</text>
+<text x="46" y="599" font-size="23" font-weight="400" fill="#475c66" text-anchor="start">横条为实测用时。左侧为条件成立的元素比例，数据取自 GCC 补丁 4/4。</text>
+</g>
+</svg>

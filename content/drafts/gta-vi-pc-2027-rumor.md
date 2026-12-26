@@ -1,7 +1,7 @@
 ---
-title: "GTA VI PC 2027 Q1？传闻、官方沉默和 Vodka 停更后的空窗"
+title: "GTA VI 会在 2027 年一季度登陆 PC 吗？传闻从哪来"
 date: 2026-12-26T08:50:00+08:00
-summary: "VODKA 停更后，GTA VI 的 PC 玩家又回到等官方版的状态。外界有传闻说 PC 版可能在 2027 年第一季度，但 Rockstar 没有确认。现在能做的，是别把传闻当日期，也别把社区兼容层当长期方案。"
+summary: "GamesBeat 引述四名匿名消息人士，称 PC 版计划在 2027 年 1 至 3 月推出。即便选在 3 月底，离主机首发也只有 132 天。Rockstar 尚未确认这个档期。"
 tags:
   - 游戏
   - GTA
@@ -12,26 +12,18 @@ cover: /images/gta-vi-pc-2027-rumor/cover.svg
 recommend: 48
 ---
 
-VODKA 停更之后，GTA VI 的 PC 玩家又回到了“等官方版”的状态。最近有传闻说，GTA VI 的 PC 版可能在 **2027 年第一季度** 推出。
+如果你打算为了 GTA VI 买主机，**别把“PC 版最多再等三个月”当成确定消息**。截至 2026 年 12 月 26 日，Rockstar 没有公布 PC 版发售日。[11 月 19 日的首发公告](https://www.take2games.com/ir/news/rockstar-games-announces-grand-theft-auto-vi-now-available)只列了 PS5 和 Xbox Series X|S。
 
-## 传闻从哪来
+## 一季度的说法早在主机发售前就有了
 
-- 多家媒体报道提到“PC 版可能 2027 Q1”，但都没有 Rockstar 官方确认。
-- 还有关于 Rockstar North Steam 后端更新的猜测，同样不是官方公告。
-- Rockstar 目前没有公布 GTA VI 的 PC 发售日。
+10 月 13 日，[GamesBeat](https://gamesbeat.com/grand-theft-auto-vis-pc-release-is-slated-for-q1-2027/) 引述四名了解 Rockstar 计划的匿名业内人士，给出的时间是 2027 年头三个月。[Polygon 的报道](https://www.polygon.com/gta-6-pc-release-q1-2027-rumor/)转述的也是 GamesBeat 的消息。
 
-## 为什么大家这么在意
+如果消息属实，这次 PC 玩家等的时间会短得多。《GTA V》从 [PS3 和 Xbox 360 首发](https://ir.take2games.com/node/16181/)到 [PC 版上市](https://www.rockstargames.com/newswire/article/25o2411812a31k/grand-theft-auto-v-is-now-available-for-pc)隔了 574 天，[《荒野大镖客：救赎 2》](https://ir.take2games.com/node/26451)隔了 375 天。假如 GTA VI 赶在 3 月 31 日发售，间隔只有 132 天。
 
-- GTA VI 首发没有 PC 版，PC 玩家只能等。
-- 社区兼容层 VODKA 已经在 12 月 24 日停止开发、维护和分发，0.9.2 是最后一版。
-- 另一个社区方案 larp-neo 还在，但同样是非官方、依赖泄露主机文件，随时可能被下架。
-- 所以“官方 PC 版什么时候来”成了唯一靠谱的期待。
+![从主机首发算起，GTA V 和荒野大镖客 2 分别等了 574 和 375 天；GTA VI 传闻对应 43 至 132 天](/images/gta-vi-pc-2027-rumor/pc-release-gaps.svg)
 
-## 现在能做什么
+## Steam 上的 44 个条目能证明什么？
 
-- **别把 2027 Q1 当确定日期**：传闻不是承诺，跳票很正常。
-- **别把社区兼容层当长期方案**：VODKA 已经停了，larp-neo 也不保证明天还在。
-- **想玩就等官方**：如果不想折腾版权和兼容性，等 Rockstar 公布 PC 版是最稳的。
-- **已经在用社区方案**：备份存档，别把账号安全押上去，也别期待后续更新。
+12 月初，SteamDB 上出现了 44 个与 Rockstar North 有关、名为 `ValveTestApp` 的占位条目。[GamesRadar+ 逐个查了变更记录](https://www.gamesradar.com/games/grand-theft-auto/gta-6-pc-hopium-surges-as-44-rockstar-valvetestapps-appear-on-steam-ahead-of-the-game-awards-but-after-investigating-every-single-one-of-them-i-wouldnt-get-your-hopes-up/)，其中一个用着《GTA IV》的缩略图，商店素材早在 2012 年就改过。SteamDB 刚记录到它们，不等于 Rockstar 刚为新游戏建了页面。
 
-一句话：**VODKA 停更把 PC 玩家的期待又推回官方版，但官方日期还没来。**
+非官方兼容层 [VODKA 在 12 月 24 日停发](https://beebom.com/gta-6-unofficial-vodka-pc-port-taken-down)，比这条传闻晚了两个多月。社区项目停发也不能说明官方移植即将上市。如果你的电脑只为这一款游戏升级，不妨把预算留到 Rockstar 公布配置需求之后。

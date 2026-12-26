@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="548" viewBox="0 0 720 548" role="img" aria-labelledby="title desc">
+  <title id="title">Qwen4-35B-A3B Q2 所需空间</title>
+  <desc id="desc">磁盘文件 20.5 GiB，文本主干权重占用显存 10 GiB，256K 测试显存峰值 14.2 GiB。三条同一比例，不能相加。</desc>
+  <rect width="720" height="548" rx="26" fill="#0e1a2c"/>
+  <g fill="#f6f9ff" font-family="Segoe UI, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+    <text x="36" y="61" font-size="35" font-weight="700">Qwen4-35B-A3B · Q2 占用</text>
+    <text x="36" y="108" fill="#c5d0e4" font-size="27">LiteRT-LM  /  RTX 5080 笔记本显卡</text>
+    <g font-size="29">
+      <text x="36" y="178">硬盘上的模型文件</text>
+      <text x="684" y="178" text-anchor="end" fill="#c9befc" font-weight="700">20.5 GiB</text>
+      <rect x="36" y="197" width="648" height="32" rx="8" fill="#b4a3f6"/>
+      <text x="36" y="280">文本主干权重占用的显存</text>
+      <text x="684" y="280" text-anchor="end" fill="#86d3fe" font-weight="700">10.0 GiB</text>
+      <rect x="36" y="299" width="316.1" height="32" rx="8" fill="#78c4ee"/>
+      <text x="36" y="382">256K 测试的峰值显存</text>
+      <text x="684" y="382" text-anchor="end" fill="#69e0c9" font-weight="700">14.2 GiB</text>
+      <rect x="36" y="401" width="448.9" height="32" rx="8" fill="#69e0c9"/>
+    </g>
+    <path d="M36 466H684" stroke="#40536d" stroke-width="2"/>
+    <text x="36" y="514" font-size="27" fill="#d9e5fa">峰值包含主干权重，三项不能相加。</text>
+  </g>
+</svg>

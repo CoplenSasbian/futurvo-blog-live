@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 518" width="720" height="518" role="img" aria-labelledby="title desc">
+<title id="title">Ruff 同一文件的三组诊断</title>
+<desc id="desc">Python 3.12 默认规则检查出三项，Python 3.8 默认规则检查出两项，Python 3.12 仅用 F 类规则检查出一项。</desc>
+<g font-family="Segoe UI, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+<rect x="0" y="0" width="720" height="518" rx="20" fill="#f4f7fa"/>
+<text x="32" y="52" font-size="33" fill="#162841" font-weight="700" text-anchor="start">同一份代码，Ruff 报几项？</text>
+<text x="32" y="93" font-size="24" fill="#40536c" font-weight="500" text-anchor="start">Ruff 0.17.8  ·  未修复前  ·  Windows</text>
+<rect x="20" y="126" width="680" height="62" rx="10" fill="#172e49"/>
+<text x="43" y="166" font-size="25" fill="#fff" font-weight="700" text-anchor="start">检查项</text>
+<text x="343" y="166" font-size="25" fill="#fff" font-weight="700" text-anchor="middle">3.12</text>
+<text x="481" y="166" font-size="25" fill="#fff" font-weight="700" text-anchor="middle">3.8</text>
+<text x="622" y="166" font-size="25" fill="#fff" font-weight="700" text-anchor="middle">3.12 仅 F</text>
+<rect x="20" y="194" width="680" height="61" rx="6" fill="#fff"/>
+<text x="43" y="234" font-size="24" fill="#253c57" font-weight="700" text-anchor="start">F401   未用导入</text>
+<text x="343" y="234" font-size="25" fill="#00624e" font-weight="700" text-anchor="middle">报出</text>
+<text x="481" y="234" font-size="25" fill="#00624e" font-weight="700" text-anchor="middle">报出</text>
+<text x="622" y="234" font-size="25" fill="#00624e" font-weight="700" text-anchor="middle">报出</text>
+<rect x="20" y="261" width="680" height="61" rx="6" fill="#e7edf5"/>
+<text x="43" y="301" font-size="24" fill="#253c57" font-weight="700" text-anchor="start">I001   导入顺序</text>
+<text x="343" y="301" font-size="25" fill="#00624e" font-weight="700" text-anchor="middle">报出</text>
+<text x="481" y="301" font-size="25" fill="#00624e" font-weight="700" text-anchor="middle">报出</text>
+<text x="622" y="301" font-size="25" fill="#607388" font-weight="700" text-anchor="middle">—</text>
+<rect x="20" y="328" width="680" height="61" rx="6" fill="#fff"/>
+<text x="43" y="368" font-size="24" fill="#253c57" font-weight="700" text-anchor="start">UP035   导入来源</text>
+<text x="343" y="368" font-size="25" fill="#00624e" font-weight="700" text-anchor="middle">报出</text>
+<text x="481" y="368" font-size="25" fill="#607388" font-weight="700" text-anchor="middle">—</text>
+<text x="622" y="368" font-size="25" fill="#607388" font-weight="700" text-anchor="middle">—</text>
+<rect x="20" y="399" width="680" height="66" rx="8" fill="#d3eee8"/>
+<text x="43" y="441" font-size="26" fill="#0a5549" font-weight="700" text-anchor="start">合计（项）</text>
+<text x="343" y="442" font-size="30" fill="#0a5549" font-weight="700" text-anchor="middle">3</text>
+<text x="481" y="442" font-size="30" fill="#0a5549" font-weight="700" text-anchor="middle">2</text>
+<text x="622" y="442" font-size="30" fill="#0a5549" font-weight="700" text-anchor="middle">1</text>
+<text x="360" y="499" font-size="23" fill="#40536c" font-weight="500" text-anchor="middle">列名是目标 Python 版本，前两列使用默认规则。</text>
+</g>
+</svg>

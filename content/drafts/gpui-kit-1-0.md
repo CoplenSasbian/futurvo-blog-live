@@ -1,7 +1,7 @@
 ---
-title: "GPUI Kit 1.1：Zed 的 GPUI 终于有了组件库，但别把它当成品框架"
+title: "GPUI Kit 1.1 做批量操作，表格排序后还能选对记录吗？"
 date: 2026-12-26T07:00:00+08:00
-summary: "Longbridge 的 GPUI Kit 在 12 月 14 日发布 1.0，12 月 21 日又更新到 1.1。它把 GPUI 从“能画界面”补到“有 75+ 组件、表格、编辑器、Dock、无障碍和测试”。但它是组件系统，不是另一个 GPUI，也不是开箱即用的完整应用框架。"
+summary: "在 GPUI Kit 的 5000 行在线示例里，Ctrl 和 Shift 都能多选。真正影响批量操作的是 row_key：不提供稳定标识，排序后选中的仍是原来的位置，那个位置可能已经是另一笔订单。"
 tags:
   - Rust
   - GPUI
@@ -12,48 +12,40 @@ cover: /images/gpui-kit-1-0/cover.svg
 recommend: 74
 ---
 
-Zed 的 GPUI 很火，但一直有个现实问题：**GPUI 只给你画界面的底层能力，按钮、表格、输入框、Dock、编辑器这些都要自己搭。** Longbridge 的 GPUI Kit 就是来补这一层的。
+做一个批量处理订单的窗口，用户先选中两笔订单，再点表头按金额排序。工具栏还是显示「已选 2 条」，选中的却可能是另外两笔。
 
-2026 年 12 月 14 日，GPUI Kit 发布 1.0；12 月 21 日更新到 1.1。官方把它定位成“production-ready Rust UI framework”，但更准确的说法是：**GPUI 之上的组件库和交互基础设施。**
+[GPUI Kit](https://gpui-kit.com/) 是 Longbridge 在 Zed 的 GPUI 上做的组件库，提供至少 75 个组件和基础件，包括表格、编辑器和可拖动的停靠面板。做批量操作时，有个容易漏掉的决定：让表格记住行号，还是记住订单号？
 
-## 它到底提供了什么
+## 在 5000 行示例里试多选
 
-官方首页列的能力很具体：
+我在 Windows 的 Edge 里打开了[官方 DataTable 演示](https://gpui-kit.com/gallery/?story=DataTable)。示例用模拟行情填表，顶部显示 `Rows: 5000`，左边的行号从 0 开始。
 
-- **75+ 组件和基础件**：Button、Input、Select、Table、Tree、Tabs、Dialog、Notification、Calendar、DatePicker 等。
-- **复杂数据表格**：虚拟滚动、固定/可调整列、排序、单元格选择，官方说能处理几十万行。
-- **虚拟列表**：只渲染可见范围，长列表滚动更稳。
-- **代码编辑器**：Rope 文本结构，官方说 20 万行仍稳定，支持 Tree-sitter 高亮、LSP 诊断/补全/悬停。
-- **Dock 布局**：可拖拽、可缩放、可序列化的面板布局。
-- **主题系统**：浅色、深色和自定义主题，用语义 token 而不是到处写样式字段。
-- **WebAssembly**：组件和示例可以跑在 wasm32-unknown-unknown。
-- **无障碍**：AccessKit 的 role、name、state、关系、action 都接进交互层。
-- **UI 集成测试**：在 headless 窗口里渲染真实组件，驱动鼠标键盘，断言状态、焦点、布局和无障碍。
+先点行号 1，再按住 Ctrl 点行号 3。两行变成浅蓝色，状态栏显示 `2 selected`。按 Esc 清空选择，重新点行号 1，这次按住 Shift 点行号 3，中间的行号 2 也选中了，状态栏变成 `3 selected`。
 
-1.1 又加了 Table/List/Tree 多选、TabBar 拖拽重排、可选底部 Dock、每个带标签组件暴露 `accessibility_id`，并修了一堆输入、文本选择、对话框和 RTL 问题。
+![GPUI Kit 在线表格实测截图：按住 Ctrl 选中第 1、3 号行，分别为 Fastly 和 Eaton，中间的 Shineco 未选](/images/gpui-kit-1-0/multi.png)
 
-## 三层结构
+图中选中的是 Fastly 和 Eaton。这次只验证了 [WebAssembly 示例](https://gpui-kit.com/docs/webassembly/)的选行操作，5000 是示例数据条数，不是桌面版的性能上限。
 
-GPUI Kit 不是只有一个包，它分了三层：
+## 排序后按记录找回选择
 
-- **gpui-component**：完整视觉和交互系统，75+ 组件，适合直接做产品。
-- **gpui-base**：只保留焦点、选择、浮层定位、虚拟化、无障碍等行为，样式完全自己掌控。
-- **gpui-shell**：让 JavaScript 扩展在同一进程里画真实界面，默认不授予任何能力，按需开放。
+如果只是显示几行订单明细，用无状态的 [`Table`](https://gpui-kit.com/component/table/) 就够了。要虚拟滚动、调整列宽、排序和多选，用 [`DataTable`](https://gpui-kit.com/component/data-table/)，创建 `TableState` 时开 `.multiple(true)`。
 
-这个分层比“一个大而全的框架”更实际：想省事就用组件，想自己设计系统就用 base，想给产品加插件就用 shell。
+默认按位置记选择。假如原来的第 1 号行是订单 A，排序后同一位置换成 B，按位置选中的就成了 B。要让选择跟着 A 走，在 `TableDelegate` 里实现 `row_key`。下面把[官方行情示例](https://github.com/longbridge/gpui-kit/blob/v1.1.0/crates/story/src/stories/data_table_story.rs)的股票换成订单，假设 `order.id` 是唯一且不变的 `u64`：
 
-## 和 GPUI 的关系
+```rust
+fn row_key(&self, row_ix: usize, _: &App) -> Option<SelectionKey> {
+    self.orders.get(row_ix).map(|order| SelectionKey::from(order.id))
+}
+```
 
-GPUI Kit 1.0 把默认后端从项目自己维护的 GPUI 快照切到了 **Zed 的独立 GPUI 0.3.0**。Longbridge 说从 1.0 开始，Kit 自己的公共 API 遵循语义化版本：1.x 只加功能、修 bug，不破坏 1.0 代码；GPUI 升级可能改 API，所以只放在 minor 版本里。
+每条记录都要有键。排序逻辑仍由应用在 `perform_sort` 里处理；在它之外替换数据后，调用 `refresh(cx)`。按文档，带键的记录被筛选条件暂时隐藏时，清掉筛选还能看到它原来的选中状态。
 
-这解决了一个痛点：以前用 GPUI，要么跟 Zed 主仓库走，要么跟某个 fork 走，组件和底层版本容易对不上。现在 Kit 把组件层和 GPUI 底层分开，至少版本边界清楚了。
+准备把「批量取消」接到真实订单上时，先让按钮只打印将要提交的订单 ID。排序、筛选、清除筛选各做一次，比较 ID，不要只看条数。
 
-## 该不该用
+## 接入 1.1 需要哪些包
 
-- **想用 Rust 写信息密集的桌面应用**：GPUI Kit 是目前最像“能直接做产品”的 GPUI 方案，表格、编辑器、Dock 都是真需求。
-- **只想写个小工具**：egui 可能更轻，GPUI Kit 的组件体系反而重。
-- **想完全自定义视觉**：用 gpui-base，不要直接上 gpui-component。
-- **需要插件/脚本扩展**：看 gpui-shell，但要注意它默认不授予能力，权限模型要自己设计。
-- **不想碰新生态**：GPUI Kit 再成熟也是 2026 年的新项目，遇到问题大概率要自己读源码。
+按[发布记录](https://gpui-kit.com/releases/)，1.0 于 12 月 14 日发布。一周后的 1.1 增加了多选、标签拖动重排、可选的底部停靠区和带标签组件的 `accessibility_id`。
 
-最后提醒：GPUI Kit 是 Apache-2.0，底层 GPUI 也是 Apache-2.0，但“组件库稳定”不等于“你的应用就稳定”。真正上线前，还是拿自己的重界面跑一遍内存、帧时间和无障碍测试。
+新项目按[安装说明](https://gpui-kit.com/docs/installation/)执行 `cargo add gpui-kit@1.1.0`，默认就带上匹配的 GPUI、`gpui-base`、`gpui-component` 和图标资源。要沿用自己的样式，可以只复用 Base 的焦点、选择和浮层行为；要允许 JavaScript 扩展在进程内绘制界面，再看 [gpui-shell](https://gpui-kit.com/shell/)，由宿主逐项授权。
+
+Kit 采用 Apache-2.0 许可。[1.1.0 的依赖配置](https://github.com/longbridge/gpui-kit/blob/v1.1.0/Cargo.toml)中，默认后端仍是 GPUI 0.3.0，GPUI Fast 0.1.24 是可选项。1.x 的兼容承诺只覆盖 Kit 自己的公开接口。Kit 升级次版本时可能连带升级 GPUI，直接调用底层 API 的应用还要看变更说明。

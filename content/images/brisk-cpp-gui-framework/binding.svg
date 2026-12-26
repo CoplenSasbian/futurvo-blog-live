@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 552" width="720" height="552" role="img" aria-labelledby="title desc">
+<title id="title">Brisk 滑块的两种改值方式</title>
+<desc id="desc">拖动滑块通过绑定写入，恢复默认直接修改普通变量时须发出通知。下方显示两种操作对应的读数。</desc>
+<g font-family="Segoe UI, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+<rect x="0" y="0" width="720" height="552" rx="20" fill="#f4f7fa"/>
+<text x="34" y="54" font-size="34" fill="#142f44" font-weight="700" text-anchor="start">Brisk 如何同步读数</text>
+<rect x="28" y="85" width="322" height="101" rx="16" fill="#dbeafc"/>
+<rect x="370" y="85" width="322" height="101" rx="16" fill="#ffecd1"/>
+<text x="189" y="127" font-size="30" fill="#134783" font-weight="700" text-anchor="middle">拖到 75</text>
+<text x="189" y="163" font-size="24" fill="#132e43" font-weight="500" text-anchor="middle">经 Slider 绑定写入</text>
+<text x="531" y="127" font-size="30" fill="#814114" font-weight="700" text-anchor="middle">恢复默认值 50</text>
+<text x="531" y="163" font-size="24" fill="#132e43" font-weight="500" text-anchor="middle">直接给 float 赋值</text>
+<path d="M189 190V221m-8 -9 8 9 8 -9" stroke="#486980" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M531 190V221m-8 -9 8 9 8 -9" stroke="#486980" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="28" y="228" width="322" height="88" rx="16" fill="#fff"/>
+<rect x="370" y="228" width="322" height="88" rx="16" fill="#fff"/>
+<text x="189" y="281" font-size="28" fill="#134783" font-weight="700" text-anchor="middle">绑定自动通知</text>
+<text x="531" y="262" font-size="24" fill="#814114" font-weight="700" text-anchor="middle">回调里补一次通知</text>
+<text x="531" y="295" font-size="23" fill="#132e43" font-weight="500" text-anchor="middle">bindings-&gt;notify(&amp;level);</text>
+<path d="M189 320V352m-8 -9 8 9 8 -9" stroke="#486980" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M531 320V352m-8 -9 8 9 8 -9" stroke="#486980" stroke-width="4" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="28" y="360" width="322" height="110" rx="16" fill="#e2f3ed"/>
+<rect x="370" y="360" width="322" height="110" rx="16" fill="#e2f3ed"/>
+<text x="189" y="402" font-size="25" fill="#132e43" font-weight="500" text-anchor="middle">滑块位置 75</text>
+<text x="189" y="442" font-size="28" fill="#00624e" font-weight="700" text-anchor="middle">Value: 75.0</text>
+<text x="531" y="402" font-size="25" fill="#132e43" font-weight="500" text-anchor="middle">滑块位置 50</text>
+<text x="531" y="442" font-size="28" fill="#00624e" font-weight="700" text-anchor="middle">Value: 50.0</text>
+<text x="360" y="521" font-size="24" fill="#345069" font-weight="500" text-anchor="middle">前提：level 的地址已登记，控件使用时仍有效</text>
+</g>
+</svg>

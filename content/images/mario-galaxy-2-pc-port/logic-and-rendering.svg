@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 514" width="720" height="514" role="img" aria-labelledby="title desc">
+  <title id="title">每秒更新 60 次，怎样画出 120 帧？</title>
+  <desc id="desc">横轴为时间，单位毫秒。每两次逻辑更新之间绘制一帧插值画面。示意而非性能实测。</desc>
+  <g font-family="Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif">
+  <rect x="0" y="0" width="720" height="514" rx="24" fill="#0c2134"/>
+  <text x="34" y="62" font-size="35" fill="#f8fafc" font-weight="700" text-anchor="start">每秒更新 60 次，怎样画出 120 帧？</text>
+  <text x="34" y="112" font-size="27" fill="#c2cede" font-weight="400" text-anchor="start">匀速运动示意  ·  时间单位：毫秒</text>
+  <text x="222" y="177" font-size="27" fill="#c2cede" font-weight="400" text-anchor="middle">0</text>
+  <line x1="222" y1="196" x2="222" y2="370" stroke="#526d83" stroke-width="2" stroke-dasharray="7 6"/>
+  <text x="332" y="177" font-size="27" fill="#c2cede" font-weight="400" text-anchor="middle">8.3</text>
+  <line x1="332" y1="196" x2="332" y2="370" stroke="#526d83" stroke-width="2" stroke-dasharray="7 6"/>
+  <text x="442" y="177" font-size="27" fill="#c2cede" font-weight="400" text-anchor="middle">16.7</text>
+  <line x1="442" y1="196" x2="442" y2="370" stroke="#526d83" stroke-width="2" stroke-dasharray="7 6"/>
+  <text x="552" y="177" font-size="27" fill="#c2cede" font-weight="400" text-anchor="middle">25.0</text>
+  <line x1="552" y1="196" x2="552" y2="370" stroke="#526d83" stroke-width="2" stroke-dasharray="7 6"/>
+  <text x="662" y="177" font-size="27" fill="#c2cede" font-weight="400" text-anchor="middle">33.3</text>
+  <line x1="662" y1="196" x2="662" y2="370" stroke="#526d83" stroke-width="2" stroke-dasharray="7 6"/>
+  <line x1="222" y1="230" x2="662" y2="230" stroke="#648397" stroke-width="4"/>
+  <line x1="222" y1="340" x2="662" y2="340" stroke="#648397" stroke-width="4"/>
+  <text x="34" y="240" font-size="29" fill="#f8fafc" font-weight="700" text-anchor="start">游戏逻辑</text>
+  <text x="34" y="350" font-size="29" fill="#f8fafc" font-weight="700" text-anchor="start">输出画面</text>
+  <circle cx="222" cy="230" r="17" fill="#6be3d4"/>
+  <circle cx="222" cy="340" r="17" fill="#6be3d4"/>
+  <circle cx="442" cy="230" r="17" fill="#6be3d4"/>
+  <circle cx="442" cy="340" r="17" fill="#6be3d4"/>
+  <circle cx="662" cy="230" r="17" fill="#6be3d4"/>
+  <circle cx="662" cy="340" r="17" fill="#6be3d4"/>
+  <rect x="317" y="325" width="30" height="30" rx="5" fill="#ffca75"/>
+  <rect x="537" y="325" width="30" height="30" rx="5" fill="#ffca75"/>
+  <circle cx="48" cy="414" r="13" fill="#6be3d4"/>
+  <text x="78" y="424" font-size="26" fill="#6be3d4" font-weight="400" text-anchor="start">逻辑更新的位置</text>
+  <rect x="378" y="402" width="24" height="24" rx="4" fill="#ffca75"/>
+  <text x="419" y="424" font-size="26" fill="#ffca75" font-weight="400" text-anchor="start">插值得到的位置</text>
+  <text x="34" y="480" font-size="26" fill="#c2cede" font-weight="400" text-anchor="start">两次更新之间多画一帧，不加快游戏速度。</text>
+  </g>
+</svg>
