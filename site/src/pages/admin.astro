@@ -320,6 +320,7 @@
           <span class="a-nav-item is-disabled"><span>内容管理</span><span>即将上线</span></span>
         </nav>
         <div class="a-side-foot">
+          {import.meta.env.DEV && <a href="/editor" target="_blank">本地文章编辑器</a>}
           <a href="/">← 返回站点首页</a>
           <button type="button" class="a-logout" id="admin-logout">退出登录</button>
         </div>

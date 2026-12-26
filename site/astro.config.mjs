@@ -3,6 +3,7 @@ import { unified } from '@astrojs/markdown-remark';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { localEditorMiddleware } from './src/dev-editor/middleware.mjs';
 
 const siteRoot = path.dirname(fileURLToPath(import.meta.url));
 // 站点域名来自 site/public/CNAME（GitHub Pages 自定义域配置），不在代码里写死。
@@ -161,6 +162,17 @@ function contentImagesIntegration() {
   };
 }
 
+function localEditorIntegration() {
+  return {
+    name: 'futurvo-local-editor',
+    hooks: {
+      'astro:server:setup': ({ server }) => {
+        server.middlewares.use(localEditorMiddleware(path.resolve(siteRoot, '../content')));
+      },
+    },
+  };
+}
+
 export default defineConfig({
   output: 'static',
   outDir,
@@ -187,5 +199,5 @@ export default defineConfig({
       theme: 'github-dark',
     },
   },
-  integrations: [contentImagesIntegration()],
+  integrations: [contentImagesIntegration(), localEditorIntegration()],
 });
